@@ -1,0 +1,34 @@
+name: Fehler melden
+description: Beschreibe einen reproduzierbaren Fehler mit fiktiven Daten.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Keine Zugangsdaten, echten Gateways, Profile, SMS-Codes oder Rohprotokolle einfügen.**
+        Sicherheitslücken bitte [vertraulich melden](https://github.com/qftm-de/linux-ipsec-mfa/blob/main/SECURITY.md).
+  - type: input
+    id: environment
+    attributes:
+      label: System und Programmversion
+      placeholder: Linux Mint 22, Commit oder Paketversion
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Wie lässt sich der Fehler nachstellen?
+      description: Verwende Platzhalter wie vpn.example.org.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Was ist passiert?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Was hast du erwartet?
+    validations:
+      required: true

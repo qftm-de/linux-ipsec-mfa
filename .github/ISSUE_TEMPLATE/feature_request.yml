@@ -1,0 +1,25 @@
+name: Verbesserung vorschlagen
+description: Beschreibe den Anwendungsfall und deine Idee.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Nur fiktive Beispiele verwenden. Keine Zugangsdaten, echten Gateways, Profile,
+        SMS-Codes oder Rohprotokolle einfügen.
+        Sicherheitslücken bitte [vertraulich melden](https://github.com/qftm-de/linux-ipsec-mfa/blob/main/SECURITY.md).
+  - type: textarea
+    id: need
+    attributes:
+      label: Welches Problem willst du lösen?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Wie sollte sich die Anwendung verhalten?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Welche Alternativen hast du erwogen?

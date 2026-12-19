@@ -1,0 +1,53 @@
+# Umsetzungsplan für linux-ipsec-mfa
+
+Stand 19. Dezember 2026
+
+**Erstes Ziel ist eine lokal installierbare Alpha für Ubuntu 24.04 und Linux Mint 22.** Damit lässt sich der gesamte Bedienablauf vom Speichern eines fiktiven Profils bis zum Trennen ausprobieren. Für diese Tests werden weder ein VPN-Zugang noch eine echte SMS benötigt.
+
+Die [Spezifikation](spezifikation.md) beschreibt den Zielzustand. Wir ziehen die Oberfläche und den Paketbau vor. Die echte VPN-Anbindung folgt nach dem technischen Nachweis am eigenen Zugang.
+
+## 0.1 Alpha – Oberfläche und lokales DEB-Paket
+
+### Profil und Bedienung
+
+- [ ] Eine moderne, deutschsprachige Client-Oberfläche mit Python 3, PyGObject, GTK 4 und libadwaita erstellen. Ein aufgeräumtes Karten-Layout mit HeaderBar, prominenter Statusanzeige (Text und Farbe) und klarer Hauptaktion umsetzen. Helles und dunkles Desktop-Design prüfen.
+- [ ] Die Profileinstellungen für Gateway, Benutzername, PSK und Passwort sauber gegliedert oder aufklappbar statt als permanent offenes Rohformular anzeigen. PSK und Passwort verdeckt mit Umschalter zum Ein- und Ausblenden eingeben.
+- [ ] **Speichern**, **Verbinden**, **Abbrechen** und **Trennen** je nach Verbindungszustand aktivieren.
+- [ ] Einen System-Tray-Indikator (StatusNotifierItem über D-Bus, ohne GTK-3-Abhängigkeit im Prozess) für den Verbindungsstatus sowie schnelles Verbinden, Trennen und Einblenden bereitstellen. Falls die Desktop-Umgebung keinen Tray-Watcher anbietet, bleibt das Hauptfenster uneingeschränkt nutzbar.
+- [ ] Gateway und Benutzername lokal speichern. PSK und Passwort über libsecret im Systemschlüsselbund ablegen. Das Testprofil von späteren echten Profilen getrennt halten.
+- [ ] Speichern, Ändern und Laden nach einem Neustart testen. Bei gesperrtem Schlüsselbund oder Schreibfehler eine verständliche Meldung zeigen und das bisherige Profil erhalten.
+
+### Simulierter Anmeldeablauf
+
+- [ ] Eine gemeinsame Schnittstelle für Simulation und VPN-Dienst definieren. Sie unterstützt Start, Codeübergabe, Abbruch und Trennen. Statusmeldungen und Codeanforderungen gehören jeweils zu einem konkreten Verbindungsversuch.
+- [ ] In der Alpha ausschließlich die Simulation aktivieren. In jedem Zustand **Simulation – kein VPN-Tunnel** anzeigen (auch im Tray-Status) und fiktive Testdaten bereitstellen. Keine Gateway-Anfragen senden oder Netzwerkeinstellungen ändern.
+- [ ] Nach einer simulierten Codeanforderung den verdeckten SMS-Code-Schritt nahtlos im Hauptfenster (ohne störendes Popup) einblenden und fokussieren. Genau sechs ASCII-Ziffern einschließlich führender Nullen akzeptieren. Den Code einmalig übergeben und anschließend verwerfen.
+- [ ] Erfolg, abgelehntes Passwort, falschen oder abgelaufenen Code, ausbleibende SMS, Zeitüberschreitung und Abbruch testen. Doppelstarts sperren und verspätete Meldungen beendeter Versuche ignorieren.
+
+### Paket und Abnahme
+
+- [ ] Ein Build-Skript für `linux-ipsec-mfa_0.1.0~alpha1_all.deb` erstellen. Laufzeitabhängigkeiten (einschließlich `python3-gi`, `gir1.2-gtk-4.0` und `gir1.2-adw-1`) im Paket deklarieren, ein eigenes Symbol und einen Menüeintrag unter **Netzwerk** mitliefern.
+- [ ] Installation per APT und über den grafischen Paketinstaller auf beiden Zielsystemen testen. Die Anwendung aus dem Menü starten, das gespeicherte Profil laden und die Anwendung wieder deinstallieren. Das Entfernen der Testdaten aus dem Schlüsselbund dokumentieren.
+- [ ] Prüfen, dass Installation, Simulation und Deinstallation bestehende VPN-Verbindungen, strongSwan-Konfiguration, Routen und DNS unverändert lassen.
+
+**Abnahme für 0.1** ist der vollständige simulierte Durchlauf aus dem installierten Paket auf beiden Zielsystemen. Die Alpha bleibt lokal.
+
+## 0.2 – Zugang prüfen und echte VPN-Anbindung umsetzen
+
+Beim bisherigen Versuch unter Linux Mint 22 gelang die PSK-Authentifizierung des Gateways. strongSwan 5.9.13 meldete nach der EAP-MSCHAPv2-Antwort `EAP/FAIL`. Die Ursache ist offen. Eine SMS-Codeanforderung war nicht sichtbar.
+
+- [ ] Vor dem nächsten Anmeldeversuch Gateway, Benutzername, PSK, Passwort und IKEv2-Parameter lokal mit den Angaben des Anbieters abgleichen. Geheimnisse aus Protokollen, Prozessargumenten und Testberichten heraushalten.
+- [ ] Unter Ubuntu 24.04 einen einzelnen Anmeldeversuch mit strongSwan manuell starten. Prüfen, ob der Dienst die Codeanforderung erkennt und den Code in derselben Sitzung übergeben kann. Keine automatischen Wiederholungen auslösen.
+- [ ] Bei ausbleibender Codeanforderung Systemversion, Paketversion und letzten bestätigten Anmeldeschritt festhalten. Die Unterstützung des konkreten MFA-Dialogs klären, bevor die echte Verbindung in der Oberfläche aktiviert wird.
+- [ ] Den technischen Nachweis mit SMS-Anmeldung, installierter `CHILD_SA` und Zugriff auf einen freigegebenen Testdienst erbringen.
+- [ ] Den nachgewiesenen Ablauf über die gemeinsame Schnittstelle in die Oberfläche integrieren. Die Oberfläche mit Benutzerrechten ausführen und dem VPN-Dienst die Netzwerkkonfiguration überlassen.
+- [ ] **Verbunden** erst bei installierter `CHILD_SA` anzeigen. Zielnetze und DNS prüfen. Bei Abbruch oder Trennen nur die zu diesem Profil gehörenden Sitzungen, Routen und DNS-Einstellungen entfernen.
+
+**Abnahme für 0.2** ist eine über die installierte Anwendung gestartete, per SMS bestätigte und sauber getrennte Verbindung unter Ubuntu.
+
+## 1.0 – Abnahme und Veröffentlichung
+
+- [ ] Die [Abnahmetests](spezifikation.md#abnahmetests) unter Ubuntu 24.04 und Linux Mint 22 durchführen. Ergebnisse und getestete Versionen je System getrennt dokumentieren.
+- [ ] Installation, Aktualisierung, Deinstallation und Löschen der Zugangsdaten beschreiben. Ein fiktives Beispielprofil und einen privaten Meldeweg für Sicherheitsprobleme ergänzen.
+- [ ] Die [Prüfliste zur Veröffentlichung](pruefung.md) abarbeiten. Paket und zugehörigen Quellcode einschließlich Build-Skripten auf Vollständigkeit, Lizenzhinweise und versehentlich enthaltene Kundendaten prüfen.
+- [ ] Version 1.0 nach erfolgreicher Abnahme auf beiden Zielsystemen veröffentlichen. Die Kompatibilitätsangabe auf die geprüften Profile und Versionen beschränken.

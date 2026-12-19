@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Paketbau und Debian
+build/
+dist/
+*.deb
+*.buildinfo
+*.changes
+*.dsc
+*.orig.tar.*
+*.tar.gz
+debian/.debhelper/
+debian/files
+debian/files.new
+
+# Secrets und lokale Testdaten
+.env
+.env.*
+*.pem
+*.key
+*.p12
+profiles/
+rohlogs/
+
+# Editor und System
+.idea/
+.vscode/
+*.swp
+.DS_Store

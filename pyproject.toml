@@ -1,0 +1,29 @@
+[project]
+name = "linux-ipsec-mfa"
+version = "0.1.0a1"
+description = "Unabhaengiger Linux-Client fuer die IPsec-IKEv2-Einwahl mit SMS-Code"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "GPL-2.0-or-later"
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Environment :: X11 Applications :: GTK",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: System :: Networking",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = [".venv", "build", "dist"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-q"

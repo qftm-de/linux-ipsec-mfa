@@ -1,0 +1,16 @@
+name: Vertraulichen Kontakt anfragen
+description: Bitte die Projektleitung um einen privaten Kontaktweg.
+title: "Bitte um vertraulichen Kontakt"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Andere Projektbeteiligte können dieses Issue sehen. Lass den Titel unverändert.
+        Teile Einzelheiten erst über den vereinbarten privaten Kontaktweg mit.
+  - type: checkboxes
+    id: contact
+    attributes:
+      label: Kontaktanfrage
+      options:
+        - label: "@qftm-de, bitte vereinbare mit mir einen privaten Kontaktweg."
+          required: true

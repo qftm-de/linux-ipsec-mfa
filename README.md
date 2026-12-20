@@ -4,6 +4,10 @@
 
 **Aktueller Stand (Version `0.2.0`, 20. Dezember 2026):** Die echte Desktop-Verbindung mit SMS-Bestätigung, eigener XFRM-Schnittstelle (`xfrm-lipmfa0`), optionalem VPN-DNS/Split-DNS/Split-Tunnel und getrenntem `systemd`-Hilfsdienst läuft auf **Linux Mint 22**. Die Abnahme unter **Ubuntu 24.04** steht noch aus. Der Offline-Simulationsmodus bleibt über `linux-ipsec-mfa --simulation` verfügbar.
 
+<p align="center">
+  <img src="docs/assets/screenshot-connected.png" alt="linux-ipsec-mfa 0.2.0 im verbundenen Zustand mit Platzhalterprofil vpn.example.org" width="480">
+</p>
+
 ## Warum ein eigener Client?
 
 Der [kostenlose FortiClient VPN 7.4.3 für Linux](https://docs.fortinet.com/document/forticlient/7.4.3/administration-guide/269779) unterstützt kein IPsec. Das unveränderte Ubuntu-Systempaket strongSwan `5.9.13` verwirft nach der Passwortprüfung die erweiterte EAP-Erfolgsmeldung des Gateways (`EAP Success/Failure has data`), sodass keine Codeeingabe erscheint.

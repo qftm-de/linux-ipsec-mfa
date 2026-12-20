@@ -162,17 +162,20 @@ static bool query_installed(controller_t *ctl, uint32_t *id,
     enumerator_t *ikes = ctl->create_ike_sa_enumerator(ctl, true);
     ike_sa_t *ike;
     bool ok = false;
-    if (ikes->enumerate(ikes, &ike) && ike->get_state(ike) == IKE_ESTABLISHED)
+    while (ikes->enumerate(ikes, &ike))
     {
-        *id = ike->get_unique_id(ike);
+        if (ike->get_state(ike) != IKE_ESTABLISHED) continue;
         enumerator_t *children = ike->create_child_sa_enumerator(ike);
         child_sa_t *child;
-        if (children->enumerate(children, &child) &&
-            child->get_state(child) == CHILD_INSTALLED)
+        while (children->enumerate(children, &child))
         {
+            if (child->get_state(child) != CHILD_INSTALLED) continue;
+            *id = ike->get_unique_id(ike);
             ok = !line || collect_child_line(ike, child, dns, line, cap);
+            break;
         }
         children->destroy(children);
+        if (ok) break;
     }
     ikes->destroy(ikes);
     return ok;
@@ -224,6 +227,7 @@ int main(void)
     signal(SIGINT, on_stop_signal);
     if (prctl(PR_SET_DUMPABLE, 0) != 0 || write(1, "R", 1) != 1 ||
         !receive_worker_profile(fields, buffer, sizeof(buffer), &if_id)) return 1;
+    // Namespace "sms-test" aktiviert den isolierten EAP-GTC-Patch gezielt nur für diesen Prozess.
     if (!library_init("", "sms-test") || !libcharon_init())
     {
         memwipe(buffer, sizeof(buffer));

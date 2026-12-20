@@ -32,7 +32,7 @@ class ProfileSection:
         self.psk_entry = Adw.PasswordEntryRow(title="PSK")
         self.password_entry = Adw.PasswordEntryRow(title="Passwort")
         self.dns_servers_entry = Adw.EntryRow(title="VPN-DNS (IPv4, optional)")
-        self.dns_domains_entry = Adw.EntryRow(title="Suchdomänen (Split-DNS, optional)")
+        self.dns_domains_entry = Adw.EntryRow(title="DNS-Routingdomänen (Split-DNS, optional)")
         self.remote_subnets_entry = Adw.EntryRow(title="Zielnetze (Split-Tunnel CIDR, optional)")
         self.gateway_entry.connect("changed", lambda _: self.update_subtitle())
         self.username_entry.connect("changed", lambda _: self.update_subtitle())

@@ -45,29 +45,36 @@ class HelperServer:
         self._disable_dumpable = disable_dumpable
         self._stop = threading.Event()
         self._sock: socket.socket | None = None
+        self._session_thread: threading.Thread | None = None
         self.ready = threading.Event()
 
     def serve_forever(self) -> None:
         if self._disable_dumpable and ctypes.CDLL(None).prctl(4, 0, 0, 0, 0) != 0:
             raise SystemExit("Speicherabbilder lassen sich nicht deaktivieren.")
-        self._net.cleanup()
+        self._prepare_runtime_dir()
+        self._net.recover_stale()
         self._bind_socket()
         self.ready.set()
         try:
             self._accept_loop()
         finally:
+            self._wait_session()
             self._close_socket()
             self._net.cleanup()
 
     def stop(self) -> None:
         self._stop.set()
 
-    def _bind_socket(self) -> None:
+    def _prepare_runtime_dir(self) -> None:
         parent = self._socket_path.parent
         parent.mkdir(parents=True, exist_ok=True, mode=0o755)
         st = os.lstat(parent)
         if stat.S_ISLNK(st.st_mode) or not stat.S_ISDIR(st.st_mode):
             raise OSError("Ungültiges Laufzeitverzeichnis.")
+        if st.st_uid != os.geteuid() or (st.st_mode & 0o022) != 0:
+            raise OSError("Laufzeitverzeichnis hat unsicheren Besitzer oder Schreibrechte.")
+
+    def _bind_socket(self) -> None:
         with contextlib.suppress(FileNotFoundError):
             self._socket_path.unlink()
         sock = socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET)
@@ -90,12 +97,31 @@ class HelperServer:
                 continue
             except OSError:
                 break
-            with conn:
-                pid, uid = _peer_credentials(conn)
-                if not self._authorize(pid, uid):
-                    send_json(conn, {"type": "error", "message": "Zugriff nicht autorisiert."})
-                    continue
-                HelperSession(conn, self._worker_path, self._net, self._stop).run()
+            conn.settimeout(1.0)
+            if self._session_thread is not None and self._session_thread.is_alive():
+                send_json(
+                    conn, {"type": "error", "message": "Es läuft bereits eine aktive VPN-Sitzung."}
+                )
+                conn.close()
+                continue
+            pid, uid = _peer_credentials(conn)
+            if not self._authorize(pid, uid):
+                send_json(conn, {"type": "error", "message": "Zugriff nicht autorisiert."})
+                conn.close()
+                continue
+            self._session_thread = threading.Thread(
+                target=self._run_session, args=(conn,), daemon=True
+            )
+            self._session_thread.start()
+
+    def _run_session(self, conn: socket.socket) -> None:
+        with conn:
+            HelperSession(conn, self._worker_path, self._net, self._stop).run()
+
+    def _wait_session(self) -> None:
+        if self._session_thread is not None:
+            self._session_thread.join(timeout=6)
+            self._session_thread = None
 
     def _close_socket(self) -> None:
         if self._sock is not None:

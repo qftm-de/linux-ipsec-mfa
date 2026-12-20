@@ -13,3 +13,13 @@ License: GPL-2.0-or-later
  Auf Debian- und Ubuntu-Systemen steht der vollständige Text der GNU General
  Public License Version 2 unter /usr/share/common-licenses/GPL-2 sowie in
  /usr/share/doc/linux-ipsec-mfa/LICENSE.
+
+Files: usr/lib/linux-ipsec-mfa/linux-ipsec-mfa-worker
+Copyright: 2005-2023 strongSwan Mitwirkende; 2026 linux-ipsec-mfa Mitwirkende
+License: GPL-2.0-or-later with OpenSSL exception
+ Enthält statisch eingebundene Bibliotheken (libstrongswan, libcharon) aus dem
+ Ubuntu-Noble-Quellpaket strongswan 5.9.13-2ubuntu4.24.04.5
+ (https://security.ubuntu.com/ubuntu/pool/main/s/strongswan/) mit eigenem Patch
+ vom 20. Dezember 2026 für die EAP-GTC-Fortsetzung und Speicherlöschung.
+ Der zugehörige Quellcode einschließlich Patch und Build-Skripten liegt im
+ Projekt-Repository unter lab/, native/ und scripts/build_worker.sh.

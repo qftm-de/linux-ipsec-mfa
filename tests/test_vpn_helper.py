@@ -40,70 +40,165 @@ def test_parse_worker_connected_line_and_route_dns_planning():
         with pytest.raises(ValueError):
             parse_worker_connected_line(bad)
 
-    assert compute_active_routes(("0.0.0.0/0",), ()) == (("0.0.0.0/1", "128.0.0.0/1"), True)
+    assert compute_active_routes(("0.0.0.0/0",), ()) == (
+        ("0.0.0.0/1", "128.0.0.1/1".replace(".1/", ".0/")),
+        True,
+    )
     assert compute_active_routes(("0.0.0.0/0",), ("192.0.2.0/24",)) == (("192.0.2.0/24",), False)
     with pytest.raises(ValueError):
         compute_active_routes(("192.0.2.0/24",), ("198.51.100.0/24",))
 
-    plan_override = compute_dns_plan(("203.0.113.53",), ("192.0.2.53",), ("intern.example",))
+    plan_override = compute_dns_plan(
+        ("203.0.113.53",), ("192.0.2.53",), ("intern.example",), ("192.0.2.0/24",)
+    )
     assert plan_override.servers == ("192.0.2.53",)
     assert plan_override.routing_domains == ("~intern.example",)
     assert not plan_override.default_route
 
-    plan_auto = compute_dns_plan(("203.0.113.53",), (), ())
-    assert plan_auto.servers == ("203.0.113.53",)
-    assert plan_auto.routing_domains == ("~.",)
-    assert plan_auto.default_route
+    # DNS außerhalb des Split-Tunnels wird abgelehnt (kein unverschlüsseltes DNS-Leck).
+    with pytest.raises(ValueError):
+        compute_dns_plan((), ("203.0.113.53",), ("intern.example",), ("192.0.2.0/24",))
 
 
-def test_xfrm_network_manager_full_tunnel_and_split_dns():
-    commands: list[list[str]] = []
+def _make_ip_runner(state: dict[str, object]):
+    calls: list[tuple[list[str], str | None]] = []
 
-    def runner(argv, **_kwargs):
-        commands.append(list(argv))
-        if argv[:4] == ["/usr/sbin/ip", "-4", "-j", "route"]:
-            body = json.dumps([{"dst": "192.0.2.1", "gateway": "198.51.100.1", "dev": "enp3s0"}])
+    def runner(argv, *, input=None, **_kwargs):
+        calls.append((list(argv), input))
+        if argv == ["/usr/sbin/ip", "-4", "-j", "route", "show"]:
+            body = json.dumps([{"dst": "default", "gateway": "198.51.100.1", "dev": "enp3s0"}])
             return subprocess.CompletedProcess(argv, 0, stdout=body, stderr="")
+        if argv[:5] == ["/usr/sbin/ip", "-j", "-d", "link", "show"]:
+            if not state.get("iface"):
+                return subprocess.CompletedProcess(argv, 1, stdout="", stderr="does not exist")
+            body = json.dumps(
+                [
+                    {
+                        "ifindex": 9,
+                        "linkinfo": {
+                            "info_kind": state.get("kind", "xfrm"),
+                            "info_data": {"if_id": state.get("if_id", "0x4d464101")},
+                        },
+                    }
+                ]
+            )
+            return subprocess.CompletedProcess(argv, 0, stdout=body, stderr="")
+        if input and "link add " in input:
+            state["iface"] = True
+        if input and "link del " in input:
+            state["iface"] = False
         return subprocess.CompletedProcess(argv, 0, stdout="", stderr="")
 
-    mgr = XfrmNetworkManager(runner=runner)
+    return runner, calls
+
+
+def test_xfrm_netconfig_uses_batch_stdin_route_add_and_dbus_dns(tmp_path: Path):
+    state: dict[str, object] = {"iface": False}
+    runner, calls = _make_ip_runner(state)
+    dns = Mock()
+    mgr = XfrmNetworkManager(runner=runner, dns=dns, state_path=tmp_path / "active.json")
     lease = TunnelLease("198.51.100.10", ("0.0.0.0/0",), ("203.0.113.53",))
+
     summary = mgr.apply("192.0.2.1", lease, (), ("192.0.2.53",), ("intern.example",))
-    assert summary.full_tunnel and summary.dns_servers == ("192.0.2.53",)
-    expected = [
-        "/usr/sbin/ip -4 route replace 192.0.2.1/32 via 198.51.100.1 dev enp3s0 proto 199",
-        "/usr/sbin/ip link add dev mfa0 type xfrm if_id 0x4d464101",
-        "/usr/sbin/ip -4 route replace 0.0.0.0/1 dev mfa0 src 198.51.100.10",
-        "/usr/bin/resolvectl dns mfa0 192.0.2.53",
-        "/usr/bin/resolvectl domain mfa0 ~intern.example",
-        "/usr/bin/resolvectl default-route mfa0 no",
-    ]
-    joined = [" ".join(cmd) for cmd in commands]
-    for line in expected:
-        assert line in joined
+    assert summary.full_tunnel and "IPv6 nicht getunnelt" in summary.display_routes[0]
+    # Keine Gateway-IP, VIP oder Route darf in Prozessargumenten erscheinen!
+    for argv, _stdin in calls:
+        joined = " ".join(argv)
+        assert "192.0.2.1" not in joined
+        assert "198.51.100.10" not in joined
+        assert "192.0.2.53" not in joined
+    batch_inputs = "\n".join(stdin for _argv, stdin in calls if stdin)
+    assert "route add 192.0.2.1/32 via 198.51.100.1 dev enp3s0 proto 199" in batch_inputs
+    assert "route add 0.0.0.0/1 dev xfrm-lipmfa0 src 198.51.100.10" in batch_inputs
+    assert "route replace" not in batch_inputs
+    dns.configure.assert_called_once_with(9, ("192.0.2.53",), ("~intern.example",), False)
+    assert mgr.cleanup() is True
+    dns.revert.assert_called_once_with(9)
 
 
-def test_xfrm_network_manager_rolls_back_on_error():
-    fail_cmds: list[list[str]] = []
-
-    def failing_runner(argv, **_kwargs):
-        fail_cmds.append(list(argv))
-        if argv[0] == "/usr/bin/resolvectl":
-            return subprocess.CompletedProcess(argv, 1, stdout="", stderr="err")
-        if argv[:4] == ["/usr/sbin/ip", "-4", "-j", "route"]:
-            payload = json.dumps([{"dst": "192.0.2.1", "dev": "enp3s0"}])
-            return subprocess.CompletedProcess(argv, 0, stdout=payload, stderr="")
-        return subprocess.CompletedProcess(argv, 0, stdout="", stderr="")
-
-    lease = TunnelLease("198.51.100.10", ("0.0.0.0/0",), ("203.0.113.53",))
-    mgr_fail = XfrmNetworkManager(runner=failing_runner)
+def test_xfrm_netconfig_refuses_foreign_iface_and_rolls_back_own_on_error(tmp_path: Path):
+    foreign_state: dict[str, object] = {"iface": True, "kind": "xfrm", "if_id": "0x11111111"}
+    runner, _calls = _make_ip_runner(foreign_state)
+    mgr = XfrmNetworkManager(runner=runner, dns=Mock(), state_path=tmp_path / "active.json")
+    lease = TunnelLease("198.51.100.10", ("0.0.0.0/0",), ())
     with pytest.raises(RuntimeError):
-        mgr_fail.apply("192.0.2.1", lease, (), ("192.0.2.53",), ())
-    assert ["/usr/sbin/ip", "link", "del", "dev", "mfa0"] in fail_cmds[-2:]
-    assert ["/usr/sbin/ip", "-4", "route", "flush", "proto", "199"] in fail_cmds[-2:]
+        mgr.apply("192.0.2.1", lease, (), (), ())
+    assert foreign_state["iface"] is True  # Fremdes Interface bleibt unberührt!
+
+    # Bei DNS-Fehler wird nur die eigene Schnittstelle sauber abgebaut.
+    own_state: dict[str, object] = {"iface": False}
+    runner2, _calls2 = _make_ip_runner(own_state)
+    failing_dns = Mock()
+    failing_dns.configure.side_effect = RuntimeError("dbus failed")
+    mgr2 = XfrmNetworkManager(runner=runner2, dns=failing_dns, state_path=tmp_path / "a2.json")
+    with pytest.raises(RuntimeError):
+        mgr2.apply("192.0.2.1", lease, (), ("192.0.2.53",), ())
+    assert own_state["iface"] is False
 
 
-def test_helper_auth_parses_proc_stat_with_parens_and_calls_pkcheck(tmp_path: Path):
+def test_xfrm_netconfig_cleans_up_after_partial_setup_and_retains_state_on_failed_cleanup(
+    tmp_path: Path,
+):
+    state: dict[str, object] = {"iface": False, "fail_del": True}
+    base_runner, _calls = _make_ip_runner(state)
+
+    def flaky_runner(argv, *, input=None, **_kwargs):
+        if input and "addr add " in input:
+            return subprocess.CompletedProcess(argv, 1, stdout="", stderr="addr failed")
+        if input and "link del " in input and state["fail_del"]:
+            return subprocess.CompletedProcess(argv, 1, stdout="", stderr="busy")
+        return base_runner(argv, input=input)
+
+    state_file = tmp_path / "active.json"
+    mgr = XfrmNetworkManager(runner=flaky_runner, dns=Mock(), state_path=state_file)
+    lease = TunnelLease("198.51.100.10", ("0.0.0.0/0",), ())
+    with pytest.raises(RuntimeError):
+        mgr.apply("192.0.2.1", lease, (), (), ())
+    # Interface wurde nach link add angelegt, erster Cleanup scheiterte -> State bleibt erhalten!
+    assert state["iface"] is True
+    assert state_file.is_file()
+    assert mgr.cleanup() is False
+    assert state_file.is_file()
+
+    # Sobald link del gelingt, baut der erneute Cleanup sauber ab und entfernt die State-Datei.
+    state["fail_del"] = False
+    assert mgr.cleanup() is True
+    assert state["iface"] is False
+    assert not state_file.exists()
+
+
+def test_xfrm_netconfig_treats_netlink_query_error_as_cleanup_failure(tmp_path: Path):
+    state_file = tmp_path / "active.json"
+    state_file.write_text('{"iface":"xfrm-lipmfa0"}', encoding="utf-8")
+    err_runner = Mock(
+        return_value=subprocess.CompletedProcess([], 1, stdout="", stderr="Cannot open netlink")
+    )
+    mgr = XfrmNetworkManager(runner=err_runner, dns=Mock(), state_path=state_file)
+    mgr._created_iface = True
+    assert mgr.cleanup() is False
+    assert mgr._created_iface is True
+    assert state_file.is_file()
+
+
+def test_xfrm_netconfig_rejects_shadowing_local_route_for_vpn_dns(tmp_path: Path):
+    def runner(argv, *, input=None, **_kwargs):
+        if argv == ["/usr/sbin/ip", "-4", "-j", "route", "show"]:
+            body = json.dumps(
+                [
+                    {"dst": "default", "gateway": "198.51.100.1", "dev": "enp3s0"},
+                    {"dst": "192.0.2.0/24", "dev": "enp3s0"},
+                ]
+            )
+            return subprocess.CompletedProcess(argv, 0, stdout=body, stderr="")
+        return subprocess.CompletedProcess(argv, 1, stdout="", stderr="does not exist")
+
+    mgr = XfrmNetworkManager(runner=runner, dns=Mock(), state_path=tmp_path / "shadow.json")
+    lease = TunnelLease("198.51.100.10", ("0.0.0.0/0",), ("192.0.2.53",))
+    with pytest.raises(RuntimeError, match="Vorrang"):
+        mgr.apply("203.0.113.1", lease, (), ("192.0.2.53",), ())
+
+
+def test_helper_auth_rejects_system_uids_and_calls_pkcheck(tmp_path: Path):
     stat_file = tmp_path / "stat"
     fields = ["42", "(my (app) 1)", "S"] + ["0"] * 18 + ["987654", "0"]
     stat_file.write_text(" ".join(fields) + "\n", encoding="utf-8")
@@ -115,6 +210,8 @@ def test_helper_auth_parses_proc_stat_with_parens_and_calls_pkcheck(tmp_path: Pa
         seen.append(list(argv))
         return subprocess.CompletedProcess(argv, 0, stdout="", stderr="")
 
+    assert not authorize_peer(42, 33, runner=ok_runner, stat_path=stat_file)
+    assert seen == []
     assert authorize_peer(42, 1000, runner=ok_runner, stat_path=stat_file)
     assert seen == [
         [
@@ -152,9 +249,10 @@ def _make_fake_worker(tmp_path: Path) -> Path:
 def _start_test_server(tmp_path: Path, allow_flag: list[bool]):
     sock_path = tmp_path / "helper.sock"
     net = Mock()
+    net.cleanup.return_value = True
     net.apply.return_value = Mock(
         routes=("0.0.0.0/1", "128.0.0.0/1"),
-        display_routes=("0.0.0.0/0 (Full-Tunnel)",),
+        display_routes=("0.0.0.0/0 (IPv4-Full-Tunnel, IPv6 nicht getunnelt)",),
         dns_servers=("192.0.2.53",),
         dns_domains=("intern.example",),
         full_tunnel=True,
@@ -185,14 +283,30 @@ _START_MSG = {
 }
 
 
-def test_helper_server_rejects_unauthorized_peer(tmp_path: Path):
-    server, thread, sock_path, _net = _start_test_server(tmp_path, [False])
+def test_helper_server_rejects_unauthorized_and_busy_callers(tmp_path: Path):
+    allow = [False]
+    server, thread, sock_path, net = _start_test_server(tmp_path, allow)
     try:
+        net.recover_stale.assert_called_once()
+        net.cleanup.assert_not_called()
         with socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET) as denied:
             denied.settimeout(3)
             denied.connect(str(sock_path))
-            msg = decode_message(denied.recv(4096))
-            assert msg["type"] == "error"
+            assert decode_message(denied.recv(4096))["type"] == "error"
+
+        allow[0] = True
+        with socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET) as first:
+            first.settimeout(5)
+            first.connect(str(sock_path))
+            first.sendall(encode_message(_START_MSG))
+            while decode_message(first.recv(4096)).get("state") != "warte_auf_sms":
+                pass
+            with socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET) as second:
+                second.settimeout(2)
+                second.connect(str(sock_path))
+                busy = decode_message(second.recv(4096))
+                assert busy["type"] == "error" and "aktive" in str(busy["message"])
+            first.sendall(encode_message({"type": "cancel"}))
     finally:
         server.stop()
         thread.join(timeout=5)
@@ -222,7 +336,7 @@ def test_helper_server_runs_full_sms_session_and_cleans_up(tmp_path: Path):
                     break
             assert "warte_auf_sms" in states and "verbunden" in states
             assert states[-1] == "getrennt"
-            assert net.cleanup.call_count >= 2
+            assert net.cleanup.call_count >= 1
     finally:
         server.stop()
         thread.join(timeout=5)
@@ -240,11 +354,10 @@ def test_helper_server_cleans_up_on_unexpected_client_close(tmp_path: Path):
             client.sendall(encode_message({"type": "sms", "code": "012345"}))
             while decode_message(client.recv(4096)).get("state") != "verbunden":
                 pass
-        # Nach unerwartetem Schließen der Client-Verbindung muss der Helper aufräumen.
         deadline = time.monotonic() + 3.0
-        while net.cleanup.call_count < 2 and time.monotonic() < deadline:
+        while net.cleanup.call_count < 1 and time.monotonic() < deadline:
             time.sleep(0.05)
-        assert net.cleanup.call_count >= 2
+        assert net.cleanup.call_count >= 1
     finally:
         server.stop()
         thread.join(timeout=5)

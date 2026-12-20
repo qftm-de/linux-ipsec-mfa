@@ -32,7 +32,7 @@ Alle vier Angaben sind für einen Verbindungsversuch erforderlich. PSK und Passw
 | Andere Nutzer beschreiben eine ähnliche FortiGate-Fortsetzung vor EAP-GTC. Der eigene Testclient übernimmt keinen Drittpatch. | [strongSwan-Diskussion #3117](https://github.com/strongswan/strongswan/discussions/3117) · [Issue #3120](https://github.com/strongswan/strongswan/issues/3120) |
 | Auf Linux Mint 22 bestätigte der separate Testclient die IPv4-Identität des Gateways per PSK, durchlief EAP-MSCHAPv2 und erkannte die Fortsetzung. Nach der einmaligen SMS-Eingabe im GTK-Fenster gelangen die abschließende AUTH-Prüfung, die Installation der `CHILD_SA` (`0.0.0.0/0` Full-Tunnel), der Empfang eines per IKEv2 gelieferten IPv4-DNS-Servers, eine gültige DNS-Antwort eines lokal eingegebenen abweichenden internen DNS-Servers durch den IPsec-Tunnel (`IP_XFRM_POLICY`) und die saubere Trennung. | [Testbericht vom 20. Dezember 2026](einwahltest-2026-12-20.md), eigener Bau aus dem Ubuntu-Quellpaket `5.9.13-2ubuntu4.24.04.5` |
 
-Der Nachweis gilt für einen Zugang im isolierten Netzwerkraum. Die installierbare Alpha bleibt eine Simulation. Die Desktop-Integration (Routen und VPN-DNS einschließlich optionaler DNS-Vorgabe) sowie der Test unter Ubuntu 24.04 stehen aus.
+Der Nachweis gilt für einen Zugang im isolierten Netzwerkraum. Die Version `0.2.0` integriert den XFRM-Worker, den privilegierten Hilfsdienst (`linux-ipsec-mfa-helper.service`), optionale DNS-/Split-Tunnel-Profilfelder und das DEB-Paket. Der praktische Installationstest mit echtem Desktop-Routing und VPN-DNS unter Linux Mint 22 sowie die Abnahme unter Ubuntu 24.04 stehen noch aus.
 
 ## Anmeldeablauf
 

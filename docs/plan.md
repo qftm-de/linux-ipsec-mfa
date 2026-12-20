@@ -58,8 +58,8 @@ Stand 20. Dezember 2026 (Linux Mint 22, strongSwan `5.9.13-2ubuntu4.24.04.5`): N
 - [x] Bei ausbleibender Codeanforderung Systemversion, Paketversion und letzten bestätigten Anmeldeschritt festhalten. Die Unterstützung des konkreten MFA-Dialogs klären, bevor die echte Verbindung in der Oberfläche aktiviert wird.
 - [x] [Einwahl unter Linux Mint 22 am 20. Dezember 2026](einwahltest-2026-12-20.md). Am eigenen Gateway den SMS-Code im selben Versuch übergeben, `CHILD_SA` im isolierten Netzwerkraum installieren und den Tunnel nach 60 Sekunden sauber trennen.
 - [x] Den Zugriff auf einen ausdrücklich freigegebenen Testdienst durch den Tunnel prüfen (20. Dezember 2026, 09:11 Uhr MEZ, Linux Mint 22: DNS-Antwort des lokal eingegebenen internen DNS-Servers über per `IP_XFRM_POLICY` gebundene `CHILD_SA` im isolierten Netzwerkraum empfangen; Gateway vergab `0.0.0.0/0` Full-Tunnel und einen abweichenden IKEv2-DNS).
-- [ ] Den nachgewiesenen Ablauf über die gemeinsame Schnittstelle in die Oberfläche integrieren. Die Oberfläche mit Benutzerrechten ausführen und dem VPN-Dienst die Netzwerkkonfiguration überlassen.
-- [ ] **Verbunden** erst bei installierter `CHILD_SA` anzeigen. Zielnetze und DNS prüfen. Bei Abbruch oder Trennen nur die zu diesem Profil gehörenden Sitzungen, Routen und DNS-Einstellungen entfernen.
+- [x] Den nachgewiesenen Ablauf über die gemeinsame Schnittstelle in die Oberfläche integrieren. Die Oberfläche mit Benutzerrechten ausführen und dem VPN-Dienst (`linux-ipsec-mfa-helper.service`) die Netzwerkkonfiguration überlassen (`0.2.0`-DEB-Paket mit nativem XFRM-Worker, `ip -batch -` und `systemd-resolved`-D-Bus).
+- [ ] **Verbunden** erst bei installierter `CHILD_SA` anzeigen, Zielnetze und DNS am echten System (Linux Mint 22 und Ubuntu 24.04) aus dem installierten Paket heraus prüfen. Bei Abbruch oder Trennen nur die zu diesem Profil gehörenden Sitzungen, Routen und DNS-Einstellungen entfernen.
 
 **Abnahme für 0.2** ist eine über die installierte Anwendung gestartete, per SMS bestätigte und sauber getrennte Verbindung unter Ubuntu.
 

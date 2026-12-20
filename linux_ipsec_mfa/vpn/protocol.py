@@ -3,6 +3,7 @@
 
 import ipaddress
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -13,8 +14,9 @@ from linux_ipsec_mfa.core.validation import (
 )
 
 DEFAULT_SOCKET_PATH = Path("/run/linux-ipsec-mfa/helper.sock")
+DEFAULT_STATE_PATH = Path("/run/linux-ipsec-mfa/active-net.json")
 DEFAULT_WORKER_PATH = Path("/usr/lib/linux-ipsec-mfa/linux-ipsec-mfa-worker")
-XFRM_IFACE = "mfa0"
+XFRM_IFACE = "xfrm-lipmfa0"
 XFRM_IF_ID = 0x4D464101
 XFRM_IF_ID_HEX = f"{XFRM_IF_ID:08x}"
 GATEWAY_ROUTE_PROTO = 199
@@ -142,14 +144,86 @@ def compute_active_routes(
     return negotiated, False
 
 
+_DEV_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,14}$")
+
+
+def match_host_route(
+    routes: list[object], target_ip: str, forbidden_dev: str
+) -> tuple[str, str | None]:
+    target = ipaddress.IPv4Address(target_ip)
+    best: tuple[int, int, str, str | None] | None = None
+    for entry in routes:
+        if not isinstance(entry, dict):
+            continue
+        dev = entry.get("dev")
+        if not isinstance(dev, str) or not _DEV_RE.fullmatch(dev) or dev == forbidden_dev:
+            continue
+        dst = entry.get("dst", "default")
+        if not isinstance(dst, str):
+            continue
+        try:
+            net = (
+                ipaddress.IPv4Network("0.0.0.0/0")
+                if dst == "default"
+                else ipaddress.IPv4Network(dst if "/" in dst else f"{dst}/32", strict=False)
+            )
+        except ValueError:
+            continue
+        if target not in net:
+            continue
+        gw_raw = entry.get("gateway")
+        next_hop = is_allowed_ipv4(gw_raw) if isinstance(gw_raw, str) and gw_raw else None
+        metric = entry.get("metric", 0)
+        rank = (net.prefixlen, -(metric if isinstance(metric, int) else 0))
+        if best is None or rank > (best[0], best[1]):
+            best = (rank[0], rank[1], dev, next_hop)
+    if best is None:
+        raise RuntimeError("Keine gültige Ausgangsroute zum VPN-Gateway gefunden.")
+    return best[2], best[3]
+
+
+def find_dns_shadowing_route(
+    live_routes: list[object],
+    dns_servers: tuple[str, ...],
+    tunnel_routes: tuple[str, ...],
+    own_iface: str,
+) -> str | None:
+    """Prüft, ob eine spezifischere lokale Fremdroute einen VPN-DNS-Server überschattet."""
+    if not dns_servers:
+        return None
+    tunnel_nets = [ipaddress.IPv4Network(cidr, strict=True) for cidr in tunnel_routes]
+    for server in dns_servers:
+        addr = ipaddress.IPv4Address(server)
+        own_prefix = max((n.prefixlen for n in tunnel_nets if addr in n), default=-1)
+        for entry in live_routes:
+            if not isinstance(entry, dict) or entry.get("dev") == own_iface:
+                continue
+            dst = entry.get("dst", "default")
+            if not isinstance(dst, str) or dst == "default":
+                continue
+            try:
+                net = ipaddress.IPv4Network(dst if "/" in dst else f"{dst}/32", strict=False)
+            except ValueError:
+                continue
+            if addr in net and net.prefixlen >= own_prefix:
+                return server
+    return None
+
+
 def compute_dns_plan(
     gateway_dns: tuple[str, ...],
     override_dns: tuple[str, ...],
     domains: tuple[str, ...],
+    active_routes: tuple[str, ...] = ("0.0.0.0/1", "128.0.0.0/1"),
 ) -> DnsPlan:
     servers = parse_dns_servers(override_dns) if override_dns else parse_dns_servers(gateway_dns)
     if not servers:
         return DnsPlan(servers=(), routing_domains=(), default_route=False)
+    route_nets = [ipaddress.IPv4Network(cidr, strict=True) for cidr in active_routes]
+    for server in servers:
+        addr = ipaddress.IPv4Address(server)
+        if not any(addr in net for net in route_nets):
+            raise ValueError("VPN-DNS-Server liegt außerhalb der gewählten Split-Tunnel-Zielnetze.")
     clean_domains = parse_dns_domains(domains)
     if clean_domains:
         return DnsPlan(

@@ -4,6 +4,8 @@
 #include <string.h>
 #include <sys/prctl.h>
 #include <daemon.h>
+#include <sa/ikev2/authenticators/psk_authenticator.h>
+#include <sa/ikev2/keymat_v2.h>
 #include "worker_peer.h"
 
 static void test_if_id_parsing(void)
@@ -71,6 +73,89 @@ static void test_ts_cidr_formatting(void)
     host->destroy(host);
 }
 
+static identification_t *g_other_id;
+static keymat_v2_t *g_keymat;
+static auth_cfg_t *g_auth_cfg;
+
+static identification_t *mock_other_id(ike_sa_t *sa) { return g_other_id; }
+static keymat_t *mock_keymat(ike_sa_t *sa) { return &g_keymat->keymat; }
+static auth_cfg_t *mock_auth_cfg(ike_sa_t *sa, bool local) { return g_auth_cfg; }
+static bool mock_no_ext(ike_sa_t *sa, ike_extension_t ext) { return false; }
+
+static void test_mismatched_idr_rejected_by_strongswan(void)
+{
+    char *fields[6] = {"192.0.2.1", "vpn.example.org", "alice", "test-psk", "pw", "4d464101"};
+    mem_cred_t *creds = mem_cred_create();
+    child_cfg_t *child = NULL;
+    peer_cfg_t *peer = make_worker_peer(fields, 0x4d464101u, creds, &child);
+    assert(peer && child);
+    lib->credmgr->add_set(lib->credmgr, &creds->set);
+
+    // PSK in creds ist fest an IDr=192.0.2.1 gebunden; eine andere IDr findet keinen PSK und scheitert.
+    identification_t *wrong = identification_create_from_string("192.0.2.2");
+    identification_t *right = identification_create_from_string("192.0.2.1");
+    shared_key_t *found = lib->credmgr->get_shared(lib->credmgr, SHARED_IKE, right, right);
+    assert(found != NULL);
+    found->destroy(found);
+    assert(lib->credmgr->get_shared(lib->credmgr, SHARED_IKE, wrong, wrong) == NULL);
+
+    keymat_v2_t *init = keymat_v2_create(true);
+    keymat_v2_t *resp = keymat_v2_create(false);
+    key_exchange_t *ka = init->keymat.create_ke(&init->keymat, ECP_384_BIT);
+    key_exchange_t *kb = resp->keymat.create_ke(&resp->keymat, ECP_384_BIT);
+    chunk_t pub_a, pub_b;
+    assert(ka->get_public_key(ka, &pub_a) && kb->get_public_key(kb, &pub_b));
+    assert(ka->set_public_key(ka, pub_b) && kb->set_public_key(kb, pub_a));
+    proposal_t *p = proposal_create_from_string(PROTO_IKE, "aes256-sha256-ecp384");
+    ike_sa_id_t *sid = ike_sa_id_create(2, 1, 2, true);
+    chunk_t ni = chunk_from_str("nonce-i"), nr = chunk_from_str("nonce-r");
+    assert(init->derive_ike_keys(init, p, ka, ni, nr, sid, PRF_UNDEFINED, chunk_empty));
+    assert(resp->derive_ike_keys(resp, p, kb, ni, nr, sid, PRF_UNDEFINED, chunk_empty));
+
+    char res[3] = {0};
+    g_auth_cfg = auth_cfg_create();
+    ike_sa_t mock = {
+        .get_keymat = mock_keymat, .supports_extension = mock_no_ext,
+        .get_my_id = mock_other_id, .get_other_id = mock_other_id,
+        .get_auth_cfg = mock_auth_cfg,
+    };
+    g_other_id = right;
+    g_keymat = resp;
+    message_t *msg = message_create(2, 0);
+    authenticator_t *b = &psk_authenticator_create_builder(&mock, ni, pub_b, res)->authenticator;
+    assert(b->build(b, msg) == SUCCESS);
+
+    g_keymat = init;
+    g_other_id = wrong;
+    authenticator_t *v_bad = &psk_authenticator_create_verifier(&mock, ni, pub_b, res)->authenticator;
+    assert(v_bad->process(v_bad, msg) != SUCCESS);
+
+    g_other_id = right;
+    authenticator_t *v_ok = &psk_authenticator_create_verifier(&mock, ni, pub_b, res)->authenticator;
+    assert(v_ok->process(v_ok, msg) == SUCCESS);
+
+    g_auth_cfg->destroy(g_auth_cfg);
+    g_auth_cfg = NULL;
+    v_ok->destroy(v_ok);
+    v_bad->destroy(v_bad);
+    b->destroy(b);
+    msg->destroy(msg);
+    ka->destroy(ka);
+    kb->destroy(kb);
+    p->destroy(p);
+    sid->destroy(sid);
+    chunk_free(&pub_a);
+    chunk_free(&pub_b);
+    init->keymat.destroy(&init->keymat);
+    resp->keymat.destroy(&resp->keymat);
+    wrong->destroy(wrong);
+    right->destroy(right);
+    lib->credmgr->remove_set(lib->credmgr, &creds->set);
+    child->destroy(child);
+    peer->destroy(peer);
+    creds->destroy(creds);
+}
+
 int main(void)
 {
     assert(prctl(PR_SET_DUMPABLE, 0) == 0);
@@ -80,6 +165,7 @@ int main(void)
     test_if_id_parsing();
     test_worker_peer_configuration();
     test_ts_cidr_formatting();
+    test_mismatched_idr_rejected_by_strongswan();
     libcharon_deinit();
     library_deinit();
     return 0;

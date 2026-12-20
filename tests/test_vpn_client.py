@@ -51,9 +51,10 @@ def _make_fake_worker(tmp_path: Path) -> Path:
 def _start_server(tmp_path: Path):
     sock_path = tmp_path / "helper.sock"
     net = Mock()
+    net.cleanup.return_value = True
     net.apply.return_value = Mock(
         routes=("0.0.0.0/1", "128.0.0.0/1"),
-        display_routes=("0.0.0.0/0 (Full-Tunnel)",),
+        display_routes=("0.0.0.0/0 (IPv4-Full-Tunnel, IPv6 nicht getunnelt)",),
         dns_servers=("192.0.2.53",),
         dns_domains=("intern.example",),
         full_tunnel=True,
@@ -104,7 +105,7 @@ def test_vpn_connection_end_to_end_with_helper_server(tmp_path: Path):
         assert "VPN-DNS aktiv" in conn.detail_text
         conn.disconnect()
         assert _pump_until(lambda: conn.state is State.IDLE)
-        assert net.cleanup.call_count >= 2
+        assert net.cleanup.call_count >= 1
     finally:
         server.stop()
         thread.join(timeout=5)

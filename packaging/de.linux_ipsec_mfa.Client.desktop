@@ -3,8 +3,8 @@
 Version=1.0
 Type=Application
 Name=linux-ipsec-mfa
-GenericName=IPsec-IKEv2-Client (Simulation)
-Comment=Unabhängiger Linux-Client für IPsec-IKEv2 mit SMS-Code (Alpha-Simulation)
+GenericName=IPsec-IKEv2-Client
+Comment=Unabhängiger Linux-Client für IPsec-IKEv2 mit SMS-Code
 Exec=/usr/bin/linux-ipsec-mfa
 Icon=de.linux_ipsec_mfa.Client
 Terminal=false

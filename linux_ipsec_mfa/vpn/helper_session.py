@@ -7,6 +7,7 @@ import selectors
 import socket
 import threading
 import time
+from dataclasses import dataclass
 from pathlib import Path
 
 from linux_ipsec_mfa.core.connection import State
@@ -21,11 +22,18 @@ from linux_ipsec_mfa.vpn.protocol import (
     parse_worker_connected_line,
 )
 from linux_ipsec_mfa.vpn.worker_proc import (
-    StartRequest,
     WorkerProcess,
     parse_start_request,
     read_connected_line,
 )
+
+
+@dataclass(frozen=True)
+class _PublicSessionConfig:
+    gateway_ip: str
+    dns_servers: tuple[str, ...]
+    dns_domains: tuple[str, ...]
+    remote_subnets: tuple[str, ...]
 
 
 def send_json(conn: socket.socket, payload: dict[str, object]) -> None:
@@ -64,7 +72,7 @@ class HelperSession:
         self._sms_sent = False
         self._disconnecting = False
         self._deadline: float | None = None
-        self._req: StartRequest | None = None
+        self._public: _PublicSessionConfig | None = None
 
     def run(self) -> None:
         try:
@@ -72,8 +80,15 @@ class HelperSession:
             raw = self._conn.recv(MAX_IPC_BYTES + 1)
             if not raw or len(raw) > MAX_IPC_BYTES:
                 return
-            self._req = parse_start_request(decode_message(raw))
-            self._worker.start(self._req)
+            req = parse_start_request(decode_message(raw))
+            self._public = _PublicSessionConfig(
+                gateway_ip=req.gateway_ip,
+                dns_servers=req.credentials.dns_servers,
+                dns_domains=req.credentials.dns_domains,
+                remote_subnets=req.credentials.remote_subnets,
+            )
+            self._worker.start(req)
+            del req, raw
             self._emit(State.SIGNING_IN, "Starte IPsec-IKEv2-Verbindung.")
             self._deadline = time.monotonic() + 45.0
             self._event_loop()
@@ -124,8 +139,11 @@ class HelperSession:
         if kind == "disconnect":
             self._disconnecting = True
             self._worker.stop(graceful=True)
-            self._net.cleanup()
-            self._emit(State.IDLE, "Verbindung sauber getrennt.")
+            cleaned = self._net.cleanup()
+            if cleaned:
+                self._emit(State.IDLE, "Verbindung sauber getrennt.")
+            else:
+                self._emit(State.REJECTED, "Tunnel getrennt, Netzwerkabbau unvollständig.")
             return False
         return True
 
@@ -175,21 +193,27 @@ class HelperSession:
         if event == b"C":
             return self._handle_connected(wfd)
         if event == b"D":
-            self._emit(State.IDLE, "Verbindung sauber getrennt.")
+            cleaned = self._net.cleanup()
+            self._emit(
+                State.IDLE if cleaned else State.REJECTED,
+                "Verbindung sauber getrennt."
+                if cleaned
+                else "Tunnel getrennt, Netzwerkabbau unvollständig.",
+            )
             return False
         self._emit(self._state, WORKER_STEPS[event])
         return True
 
     def _handle_connected(self, wfd: int) -> bool:
-        assert self._req is not None
+        assert self._public is not None
         try:
             lease = parse_worker_connected_line(read_connected_line(wfd))
             summary = self._net.apply(
-                gateway_ip=self._req.gateway_ip,
+                gateway_ip=self._public.gateway_ip,
                 lease=lease,
-                requested_subnets=self._req.credentials.remote_subnets,
-                override_dns=self._req.credentials.dns_servers,
-                domains=self._req.credentials.dns_domains,
+                requested_subnets=self._public.remote_subnets,
+                override_dns=self._public.dns_servers,
+                domains=self._public.dns_domains,
             )
         except (ValueError, RuntimeError) as error:
             self._emit(State.REJECTED, str(error))

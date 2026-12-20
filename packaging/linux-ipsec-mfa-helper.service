@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+[Unit]
+Description=linux-ipsec-mfa VPN-Hilfsdienst
+After=network-online.target systemd-resolved.service polkit.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/lib/linux-ipsec-mfa/linux-ipsec-mfa-helper
+RuntimeDirectory=linux-ipsec-mfa
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=restart
+Restart=on-failure
+RestartSec=2
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW CAP_NET_BIND_SERVICE
+AmbientCapabilities=
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+RestrictNamespaces=yes
+LockPersonality=yes
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

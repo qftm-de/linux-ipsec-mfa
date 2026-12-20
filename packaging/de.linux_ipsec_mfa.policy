@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>linux-ipsec-mfa</vendor>
+  <vendor_url>https://github.com/qftm-de/linux-ipsec-mfa</vendor_url>
+  <action id="de.linux-ipsec-mfa.manage">
+    <description>IPsec-VPN-Verbindung mit linux-ipsec-mfa verwalten</description>
+    <message>Für das Verbinden oder Trennen des VPN-Tunnels ist eine Berechtigung erforderlich.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+  </action>
+</policyconfig>

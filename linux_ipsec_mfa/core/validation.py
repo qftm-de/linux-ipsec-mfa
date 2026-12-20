@@ -6,6 +6,8 @@ from collections.abc import Sequence
 from linux_ipsec_mfa.core.connection import Credentials
 
 _MAX_HOSTNAME_LENGTH = 253
+MAX_USERNAME_BYTES = 253
+MAX_SECRET_BYTES = 1024
 _MAX_DNS_SERVERS = 2
 _MAX_DNS_DOMAINS = 8
 _MAX_REMOTE_SUBNETS = 16
@@ -148,6 +150,8 @@ def validate_public_fields(gateway: str, username: str) -> tuple[str, str]:
         raise ValueError("Ungültige Gateway-Adresse (Hostname oder IP-Adresse erforderlich).")
     if not clean_username or _has_control_chars(clean_username):
         raise ValueError("Ungültiger Benutzername.")
+    if len(clean_username.encode("utf-8")) > MAX_USERNAME_BYTES:
+        raise ValueError("Benutzername ist zu lang.")
     return clean_gateway, clean_username
 
 
@@ -155,8 +159,12 @@ def normalize_credentials(credentials: Credentials) -> Credentials:
     gateway, username = validate_public_fields(credentials.gateway, credentials.username)
     if not credentials.psk or "\x00" in credentials.psk:
         raise ValueError("Ungültiger PSK.")
+    if len(credentials.psk.encode("utf-8")) > MAX_SECRET_BYTES:
+        raise ValueError("PSK ist zu lang.")
     if not credentials.password or "\x00" in credentials.password:
         raise ValueError("Ungültiges Passwort.")
+    if len(credentials.password.encode("utf-8")) > MAX_SECRET_BYTES:
+        raise ValueError("Passwort ist zu lang.")
     dns_servers, dns_domains, remote_subnets = validate_network_options(
         credentials.dns_servers,
         credentials.dns_domains,

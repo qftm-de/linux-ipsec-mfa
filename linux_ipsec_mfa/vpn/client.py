@@ -119,6 +119,10 @@ class VpnConnection:
             }
             sock.sendall(encode_message(payload))
             sock.setblocking(False)
+        except ValueError as error:
+            sock.close()
+            self._fail(str(error))
+            return
         except OSError:
             sock.close()
             self._fail("VPN-Hilfsdienst nicht erreichbar (linux-ipsec-mfa-helper.service prüfen).")

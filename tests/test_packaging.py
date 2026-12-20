@@ -81,7 +81,7 @@ def test_build_deb_declares_required_metadata_and_scripts(tmp_path: Path) -> Non
         ).strip()
 
     assert field("Package") == "linux-ipsec-mfa"
-    assert field("Version") == "0.2.0"
+    assert field("Version") == PACKAGE_VERSION
     assert field("Architecture") == "amd64"
     depends = field("Depends")
     for dep in (

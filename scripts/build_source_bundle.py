@@ -127,7 +127,7 @@ def build_source_bundle(
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Baut das GPLv2-Quellpaket zu 0.2.0.")
+    parser = argparse.ArgumentParser(description=f"Baut das GPLv2-Quellpaket zu {PACKAGE_VERSION}.")
     parser.add_argument("--output-dir", type=Path, default=None, help="Zielverzeichnis (dist/).")
     parser.add_argument("--cache-dir", type=Path, default=None, help="Upstream-Cache-Verzeichnis.")
     args = parser.parse_args()

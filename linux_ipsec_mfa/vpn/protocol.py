@@ -36,6 +36,8 @@ WORKER_PROGRESS: dict[bytes, str] = {
     b"x": "Der Kernel konnte den Tunnel nicht installieren.",
     b"n": "Keine lokale Route zum Gateway.",
     b"t": "Zielnetze stimmen nicht überein.",
+    b"o": "Gateway antwortet nicht mehr (Zeitüberschreitung).",
+    b"e": "IKE-Sitzung ist abgelaufen.",
 }
 WORKER_STEPS: dict[bytes, str] = {
     b"I": "IKEv2 gestartet. Warte auf die Gateway-Anmeldung.",

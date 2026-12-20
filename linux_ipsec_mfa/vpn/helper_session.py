@@ -72,6 +72,7 @@ class HelperSession:
         self._sms_sent = False
         self._disconnecting = False
         self._deadline: float | None = None
+        self._last_alert: str | None = None
         self._public: _PublicSessionConfig | None = None
 
     def run(self) -> None:
@@ -172,15 +173,21 @@ class HelperSession:
         except OSError:
             event = b""
         if not event:
-            msg = (
-                "Verbindung wurde getrennt."
-                if self._state is State.CONNECTED
-                else "Abbruch. Letzter Schritt: " + self._detail
-            )
+            if self._state is State.CONNECTED:
+                msg = (
+                    f"Verbindung wurde getrennt ({self._last_alert})"
+                    if self._last_alert
+                    else "Verbindung wurde getrennt."
+                )
+            else:
+                msg = "Abbruch. Letzter Schritt: " + self._detail
             self._emit(State.REJECTED, msg)
             return False
         if event in WORKER_PROGRESS:
-            self._emit(self._state, WORKER_PROGRESS[event])
+            if self._state is State.CONNECTED:
+                self._last_alert = WORKER_PROGRESS[event]
+            else:
+                self._emit(self._state, WORKER_PROGRESS[event])
             return True
         if event != self._expected[:1] or (event == b"A" and self._state is not State.VERIFYING):
             self._emit(State.REJECTED, "Unerwartete Antwort des VPN-Workers.")

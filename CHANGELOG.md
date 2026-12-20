@@ -3,6 +3,14 @@
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen folgen
 PEP 440.
 
+## 0.2.1 - 2026-12-20
+
+### Korrigiert
+
+- Laufzeitüberwachung des nativen XFRM-Workers (`native/worker.c`, `native/worker_peer.h`) toleriert jetzt automatische `CHILD_SA`- und `IKE_SA`-Schlüsselerneuerungen (`CHILD_REKEYING`, `CHILD_REKEYED`, `IKE_REKEYING`, kurze Übergangsfrist bei laufender `IKE_SA`) und aktualisiert die aktive `IKE_SA`-ID nach einem IKE-Rekey, statt die Verbindung nach rund 60 Minuten selbst abzubrechen.
+- Phase-2-ESP-Vorschläge decken beim Rekeying sowohl PFS-Gateways (`aes256-sha256-ecp384`, `aes256-sha256-ecp256`, `aes256-sha256-modp2048`) als auch Gateways ohne PFS (`aes256-sha256`) ab; die lokale `CHILD_SA`-Rekey-Zeit startet bei 52 bis 55 Minuten vor einer typischen 60-Minuten-Grenze.
+- Der Hilfsdienst meldet bei unerwarteter Trennung einer laufenden Verbindung die letzte gemeldete Worker-Warnung (einschließlich DPD-Zeitüberschreitung und abgelaufener IKE-Sitzung) im Aktivitätsprotokoll.
+
 ## 0.2.0 - 2026-12-20
 
 Erste funktionsfähige Desktop-Vorabversion mit echter IPsec-IKEv2-Einwahl und SMS-Code (bestätigt unter Linux Mint 22; Abnahme unter Ubuntu 24.04 steht aus).

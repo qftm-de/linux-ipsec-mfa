@@ -54,6 +54,8 @@ static bool alert(listener_t *listener, ike_sa_t *sa, alert_t type, va_list args
         case ALERT_INSTALL_CHILD_POLICY_FAILED: return write(1, "x", 1) == 1;
         case ALERT_PEER_ADDR_FAILED: return write(1, "n", 1) == 1;
         case ALERT_TS_MISMATCH: return write(1, "t", 1) == 1;
+        case ALERT_RETRANSMIT_SEND_TIMEOUT: return write(1, "o", 1) == 1;
+        case ALERT_IKE_SA_EXPIRED: return write(1, "e", 1) == 1;
         default: return true;
     }
 }
@@ -207,11 +209,18 @@ static int run_session(peer_cfg_t *peer, child_cfg_t *child, const dns_attr_hand
     }
     if (!write_all(1, line, strlen(line))) return 1;
     struct pollfd fd = { .fd = 0, .events = POLLIN };
+    int child_grace = 0;
     while (!atomic_load(&g_stop))
     {
         int ready = poll(&fd, 1, 1000);
         if (ready != 0) break;
-        if (!query_installed(ctl, &id, dns, NULL, 0)) return 1;
+        bool has_ike = false;
+        if (query_worker_alive(ctl, &id, &has_ike))
+        {
+            child_grace = 0;
+            continue;
+        }
+        if (!has_ike || ++child_grace > 5) return 1;
     }
     if (ctl->terminate_ike(ctl, id, false, controller_cb_empty, NULL,
                            LEVEL_SILENT, 3000) != SUCCESS) return 1;

@@ -42,6 +42,34 @@ static void test_worker_peer_configuration(void)
     assert(ike->get_my_port(ike) == 0);
     assert(ike->get_other_port(ike) == IKEV2_UDP_PORT);
 
+    lifetime_cfg_t *life = child->get_lifetime(child, FALSE);
+    assert(life && life->time.rekey == 3300 && life->time.life == 3600);
+    free(life);
+
+    linked_list_t *esp = child->get_proposals(child, FALSE);
+    proposal_t *prop = NULL;
+    enumerator_t *ep = esp->create_enumerator(esp);
+    bool has_ecp384 = false, has_modp2048 = false, has_no_pfs = false;
+    while (ep->enumerate(ep, &prop))
+    {
+        uint16_t dh = KE_NONE;
+        if (!prop->get_algorithm(prop, KEY_EXCHANGE_METHOD, &dh, NULL))
+        {
+            has_no_pfs = true;
+        }
+        else if (dh == ECP_384_BIT)
+        {
+            has_ecp384 = true;
+        }
+        else if (dh == MODP_2048_BIT)
+        {
+            has_modp2048 = true;
+        }
+    }
+    ep->destroy(ep);
+    esp->destroy_offset(esp, offsetof(proposal_t, destroy));
+    assert(has_ecp384 && has_modp2048 && has_no_pfs);
+
     auth_cfg_t *auth = NULL;
     enumerator_t *rules = peer->create_auth_cfg_enumerator(peer, FALSE);
     assert(rules->enumerate(rules, &auth));
@@ -156,6 +184,27 @@ static void test_mismatched_idr_rejected_by_strongswan(void)
     creds->destroy(creds);
 }
 
+static void test_rekey_alive_state_helpers(void)
+{
+    assert(worker_ike_state_alive(IKE_ESTABLISHED));
+    assert(worker_ike_state_alive(IKE_REKEYING));
+    assert(worker_ike_state_alive(IKE_REKEYED));
+    assert(!worker_ike_state_alive(IKE_CREATED));
+    assert(!worker_ike_state_alive(IKE_CONNECTING));
+    assert(!worker_ike_state_alive(IKE_DELETING));
+    assert(!worker_ike_state_alive(IKE_DESTROYING));
+
+    assert(worker_child_state_alive(CHILD_INSTALLED));
+    assert(worker_child_state_alive(CHILD_REKEYING));
+    assert(worker_child_state_alive(CHILD_REKEYED));
+    assert(worker_child_state_alive(CHILD_INSTALLING));
+    assert(worker_child_state_alive(CHILD_UPDATING));
+    assert(!worker_child_state_alive(CHILD_CREATED));
+    assert(!worker_child_state_alive(CHILD_DELETING));
+    assert(!worker_child_state_alive(CHILD_DELETED));
+    assert(!worker_child_state_alive(CHILD_DESTROYING));
+}
+
 int main(void)
 {
     assert(prctl(PR_SET_DUMPABLE, 0) == 0);
@@ -163,6 +212,7 @@ int main(void)
     assert(lib->plugins->load(lib->plugins,
         "aes des sha2 sha1 md4 random nonce openssl hmac kdf eap-identity eap-mschapv2 eap-gtc"));
     test_if_id_parsing();
+    test_rekey_alive_state_helpers();
     test_worker_peer_configuration();
     test_ts_cidr_formatting();
     test_mismatched_idr_rejected_by_strongswan();

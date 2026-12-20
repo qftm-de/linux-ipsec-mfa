@@ -273,7 +273,7 @@ def _make_fake_worker(tmp_path: Path) -> Path:
     return script
 
 
-def _start_test_server(tmp_path: Path, allow_flag: list[bool]):
+def _start_test_server(tmp_path: Path, allow_flag: list[bool], worker_path: Path | None = None):
     sock_path = tmp_path / "helper.sock"
     net = Mock()
     net.cleanup.return_value = True
@@ -286,7 +286,7 @@ def _start_test_server(tmp_path: Path, allow_flag: list[bool]):
     )
     server = HelperServer(
         socket_path=sock_path,
-        worker_path=_make_fake_worker(tmp_path),
+        worker_path=worker_path or _make_fake_worker(tmp_path),
         net_manager=net,
         authorizer=lambda _pid, _uid: allow_flag[0],
         disable_dumpable=False,
@@ -385,6 +385,47 @@ def test_helper_server_cleans_up_on_unexpected_client_close(tmp_path: Path):
         while net.cleanup.call_count < 1 and time.monotonic() < deadline:
             time.sleep(0.05)
         assert net.cleanup.call_count >= 1
+    finally:
+        server.stop()
+        thread.join(timeout=5)
+
+
+def test_helper_preserves_last_worker_alert_on_disconnect_after_connected(tmp_path: Path):
+    from linux_ipsec_mfa.vpn.protocol import WORKER_PROGRESS
+
+    assert b"o" in WORKER_PROGRESS and b"e" in WORKER_PROGRESS
+    script = tmp_path / "drop_worker.py"
+    script.write_text(
+        f"#!{sys.executable}\n"
+        "import os, socket\n"
+        "sock = socket.fromfd(0, socket.AF_UNIX, socket.SOCK_SEQPACKET)\n"
+        "os.write(1, b'R')\n"
+        "sock.recv(4096)\n"
+        "for b in (b'I', b'P', b'M', b'F', b'G'):\n"
+        "    os.write(1, b)\n"
+        "assert sock.recv(64) == b'012345\\n'\n"
+        "os.write(1, b'A')\n"
+        "os.write(1, b'C198.51.100.10;0.0.0.0/0;203.0.113.53\\n')\n"
+        "os.write(1, b'c')\n"
+        "os.write(1, b'o')\n",
+        encoding="utf-8",
+    )
+    script.chmod(0o755)
+    server, thread, sock_path, _net = _start_test_server(tmp_path, [True], worker_path=script)
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET) as client:
+            client.settimeout(5)
+            client.connect(str(sock_path))
+            client.sendall(encode_message(_START_MSG))
+            final: dict[str, object] = {}
+            while True:
+                msg = decode_message(client.recv(4096))
+                if msg.get("state") == "warte_auf_sms":
+                    client.sendall(encode_message({"type": "sms", "code": "012345"}))
+                elif msg.get("state") == "abgelehnt":
+                    final = msg
+                    break
+            assert "Gateway antwortet nicht mehr" in str(final.get("detail", ""))
     finally:
         server.stop()
         thread.join(timeout=5)

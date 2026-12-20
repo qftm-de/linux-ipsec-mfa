@@ -47,6 +47,34 @@ static void add_worker_auth(peer_cfg_t *peer, mem_cred_t *creds, bool local,
                       chunk_clone(chunk_from_str((char*)secret))), id->clone(id), NULL);
 }
 
+static inline bool worker_ike_state_alive(ike_sa_state_t state)
+{
+    return state == IKE_ESTABLISHED || state == IKE_REKEYING || state == IKE_REKEYED;
+}
+
+static inline bool worker_child_state_alive(child_sa_state_t state)
+{
+    return state == CHILD_INSTALLED || state == CHILD_REKEYING || state == CHILD_REKEYED ||
+           state == CHILD_INSTALLING || state == CHILD_UPDATING;
+}
+
+static bool add_worker_esp_proposals(child_cfg_t *child)
+{
+    static const char *const specs[] = {
+        "aes256-sha256-ecp384",
+        "aes256-sha256-ecp256",
+        "aes256-sha256-modp2048",
+        "aes256-sha256",
+    };
+    for (size_t i = 0; i < sizeof(specs) / sizeof(specs[0]); i++)
+    {
+        proposal_t *prop = proposal_create_from_string(PROTO_ESP, specs[i]);
+        if (!prop) return false;
+        child->add_proposal(child, prop);
+    }
+    return true;
+}
+
 static peer_cfg_t *make_worker_peer(char *profile[6], uint32_t if_id,
                                     mem_cred_t *creds, child_cfg_t **child)
 {
@@ -63,17 +91,11 @@ static peer_cfg_t *make_worker_peer(char *profile[6], uint32_t if_id,
     };
     child_cfg_create_t tunnel = {
         .mode = MODE_TUNNEL, .if_id_in = if_id, .if_id_out = if_id,
-        .lifetime = { .time = { .rekey = 3600, .life = 3960, .jitter = 180 } },
+        .lifetime = { .time = { .rekey = 3300, .life = 3600, .jitter = 180 } },
         .dpd_action = ACTION_NONE, .close_action = ACTION_NONE,
     };
     proposal_t *phase1 = proposal_create_from_string(PROTO_IKE, "aes256-sha256-ecp384");
-    proposal_t *phase2 = proposal_create_from_string(PROTO_ESP, "aes256-sha256");
-    if (!phase1 || !phase2)
-    {
-        DESTROY_IF(phase1);
-        DESTROY_IF(phase2);
-        return NULL;
-    }
+    if (!phase1) return NULL;
     ike_cfg_t *cfg = ike_cfg_create(&ike);
     cfg->add_proposal(cfg, phase1);
     peer_cfg_t *peer = peer_cfg_create("sms-test", cfg, &options);
@@ -82,7 +104,13 @@ static peer_cfg_t *make_worker_peer(char *profile[6], uint32_t if_id,
     add_worker_auth(peer, creds, true, profile[2], profile[4]);
     peer->add_virtual_ip(peer, host_create_from_string("0.0.0.0", 0));
     *child = child_cfg_create("sms-test", &tunnel);
-    (*child)->add_proposal(*child, phase2);
+    if (!add_worker_esp_proposals(*child))
+    {
+        (*child)->destroy(*child);
+        *child = NULL;
+        peer->destroy(peer);
+        return NULL;
+    }
     (*child)->add_traffic_selector(*child, true, traffic_selector_create_dynamic(0, 0, 65535));
     (*child)->add_traffic_selector(*child, false,
                     traffic_selector_create_from_cidr("0.0.0.0/0", 0, 0, 65535));
@@ -106,6 +134,34 @@ static bool format_ts_cidr(traffic_selector_t *ts, char *buf, size_t size)
               snprintf(buf, size, "%s/%u", ip, (unsigned)mask) < (int)size;
     net->destroy(net);
     return ok;
+}
+
+static inline bool query_worker_alive(controller_t *ctl, uint32_t *id, bool *has_ike)
+{
+    enumerator_t *ikes = ctl->create_ike_sa_enumerator(ctl, true);
+    ike_sa_t *ike;
+    bool has_child = false;
+    *has_ike = false;
+    while (ikes->enumerate(ikes, &ike))
+    {
+        ike_sa_state_t istate = ike->get_state(ike);
+        if (!worker_ike_state_alive(istate)) continue;
+        *has_ike = true;
+        if (istate == IKE_ESTABLISHED || *id == 0) *id = ike->get_unique_id(ike);
+        enumerator_t *children = ike->create_child_sa_enumerator(ike);
+        child_sa_t *child;
+        while (children->enumerate(children, &child))
+        {
+            if (worker_child_state_alive(child->get_state(child)))
+            {
+                has_child = true;
+                break;
+            }
+        }
+        children->destroy(children);
+    }
+    ikes->destroy(ikes);
+    return has_child;
 }
 
 #endif

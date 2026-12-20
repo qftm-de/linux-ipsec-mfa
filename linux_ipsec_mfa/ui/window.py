@@ -74,6 +74,44 @@ def _build_sms_section(
     return revealer, sms_entry, submit_button
 
 
+def _build_status_card(
+    on_connect: Callable[[], None],
+    on_cancel: Callable[[], None],
+    on_disconnect: Callable[[], None],
+) -> tuple[Gtk.Box, Gtk.Label, Gtk.Label, Gtk.Label, Gtk.Button, Gtk.Button, Gtk.Button]:
+    card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+    card.add_css_class("card")
+    card.add_css_class("status-card")
+
+    top_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+    dot = Gtk.Box()
+    dot.add_css_class("status-dot")
+    dot.set_valign(Gtk.Align.CENTER)
+    status_label = Gtk.Label(xalign=0, hexpand=True)
+    status_label.add_css_class("title-2")
+    top_row.append(dot)
+    top_row.append(status_label)
+
+    detail_label = Gtk.Label(xalign=0, wrap=True)
+    detail_label.add_css_class("dim-label")
+    feedback_label = Gtk.Label(xalign=0, wrap=True, visible=False)
+    feedback_label.add_css_class("feedback-label")
+
+    actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+    actions.set_margin_top(4)
+    connect_btn = _pill_button("Verbinden", "suggested-action")
+    cancel_btn = _pill_button("Abbrechen")
+    disconnect_btn = _pill_button("Trennen", "destructive-action")
+    connect_btn.connect("clicked", lambda _: on_connect())
+    cancel_btn.connect("clicked", lambda _: on_cancel())
+    disconnect_btn.connect("clicked", lambda _: on_disconnect())
+    for button in (connect_btn, cancel_btn, disconnect_btn):
+        actions.append(button)
+    for widget in (top_row, detail_label, feedback_label, actions):
+        card.append(widget)
+    return card, status_label, detail_label, feedback_label, connect_btn, cancel_btn, disconnect_btn
+
+
 class MainWindow(Adw.ApplicationWindow):
     """Hauptfenster des Clients mit Karten-Layout, SMS-Schritt und Profilbereich."""
 
@@ -193,7 +231,20 @@ class MainWindow(Adw.ApplicationWindow):
         content.set_margin_bottom(24)
         content.set_margin_start(18)
         content.set_margin_end(18)
-        content.append(self._build_status_card())
+        (
+            self.status_card,
+            self.status_label,
+            self.detail_label,
+            self.feedback_label,
+            self.connect_button,
+            self.cancel_button,
+            self.disconnect_button,
+        ) = _build_status_card(
+            self._on_connect,
+            self._controller.cancel,
+            self._controller.disconnect,
+        )
+        content.append(self.status_card)
         self.sms_revealer, self.sms_entry, self.submit_sms_button = _build_sms_section(
             self._on_submit_sms
         )
@@ -211,46 +262,15 @@ class MainWindow(Adw.ApplicationWindow):
         toolbar_view.set_content(scroller)
         self.set_content(toolbar_view)
 
-    def _build_status_card(self) -> Gtk.Box:
-        self.status_card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
-        self.status_card.add_css_class("card")
-        self.status_card.add_css_class("status-card")
-
-        top_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
-        dot = Gtk.Box()
-        dot.add_css_class("status-dot")
-        dot.set_valign(Gtk.Align.CENTER)
-        self.status_label = Gtk.Label(xalign=0, hexpand=True)
-        self.status_label.add_css_class("title-2")
-        top_row.append(dot)
-        top_row.append(self.status_label)
-
-        self.detail_label = Gtk.Label(xalign=0, wrap=True)
-        self.detail_label.add_css_class("dim-label")
-        self.feedback_label = Gtk.Label(xalign=0, wrap=True, visible=False)
-        self.feedback_label.add_css_class("feedback-label")
-
-        actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        actions.set_margin_top(4)
-        self.connect_button = _pill_button("Verbinden", "suggested-action")
-        self.cancel_button = _pill_button("Abbrechen")
-        self.disconnect_button = _pill_button("Trennen", "destructive-action")
-        self.connect_button.connect("clicked", lambda _: self._on_connect())
-        self.cancel_button.connect("clicked", lambda _: self._controller.cancel())
-        self.disconnect_button.connect("clicked", lambda _: self._controller.disconnect())
-        for button in (self.connect_button, self.cancel_button, self.disconnect_button):
-            actions.append(button)
-
-        for widget in (top_row, self.detail_label, self.feedback_label, actions):
-            self.status_card.append(widget)
-        return self.status_card
-
     def _on_close_request(self, _window: Gtk.Window) -> bool:
         if not self._closed:
             self._closed = True
             self._clear_sms_entry()
             self._controller.attach()
-            self._controller.cancel()
+            if self._controller.ui_state.can_disconnect:
+                self._controller.disconnect()
+            else:
+                self._controller.cancel()
             if self._on_close is not None:
                 self._on_close()
         return False

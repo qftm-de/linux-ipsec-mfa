@@ -1,16 +1,18 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
+import ctypes
 import sys
 from collections.abc import Callable, Sequence
 
 import gi
 
 from linux_ipsec_mfa.core.connection import Connection, Credentials
-from linux_ipsec_mfa.storage.profile import ProfileStore
+from linux_ipsec_mfa.storage.profile import REAL_PROFILE_ID, TEST_PROFILE_ID, ProfileStore
 from linux_ipsec_mfa.ui.controller import ProfileRepository, UiController
-from linux_ipsec_mfa.ui.state import UiState
+from linux_ipsec_mfa.ui.state import SIMULATION_NOTICE, UiState
 from linux_ipsec_mfa.ui.tray import TrayActions, TrayBackend, TrayController
 from linux_ipsec_mfa.ui.tray_dbus import DbusTrayBackend
 from linux_ipsec_mfa.ui.window import MainWindow
+from linux_ipsec_mfa.vpn.client import VpnConnection
 from linux_ipsec_mfa.vpn.simulation import TEST_CREDENTIALS, Simulation
 
 gi.require_version("Gtk", "4.0")
@@ -50,14 +52,15 @@ class GlibScheduler:
 
 
 class LinuxIpsecMfaApplication(Adw.Application):
-    """GTK-4-/libadwaita-Anwendung für die Alpha-Simulation."""
+    """GTK-4-/libadwaita-Anwendung für echten IPsec-VPN-Betrieb oder Simulation."""
 
     def __init__(
         self,
         *,
+        simulation: bool = True,
         connection_factory: Callable[[], Connection] | None = None,
         profile_store: ProfileRepository | None = None,
-        default_credentials: Credentials | None = TEST_CREDENTIALS,
+        default_credentials: Credentials | None = None,
         tray_backend: TrayBackend | None = None,
         enable_tray: bool = True,
         application_id: str | None = APP_ID,
@@ -68,9 +71,16 @@ class LinuxIpsecMfaApplication(Adw.Application):
         super().__init__(application_id=application_id, flags=flags)
         if application_id is not None:
             GLib.set_prgname(application_id)
+        self._simulation = simulation
         self._connection_factory = connection_factory
-        self._profile_store = profile_store if profile_store is not None else ProfileStore()
-        self._default_credentials = default_credentials
+        default_profile = TEST_PROFILE_ID if simulation else REAL_PROFILE_ID
+        self._profile_store = (
+            profile_store if profile_store is not None else ProfileStore(profile=default_profile)
+        )
+        if default_credentials is None and simulation:
+            self._default_credentials: Credentials | None = TEST_CREDENTIALS
+        else:
+            self._default_credentials = default_credentials
         self._tray_backend = tray_backend
         self._enable_tray = enable_tray
         self._scheduler: GlibScheduler | None = None
@@ -84,6 +94,7 @@ class LinuxIpsecMfaApplication(Adw.Application):
                 connection=connection,
                 profile_store=self._profile_store,
                 default_credentials=self._default_credentials,
+                simulation_notice=SIMULATION_NOTICE if self._simulation else "",
             )
             self.window = MainWindow(
                 controller=controller,
@@ -99,6 +110,9 @@ class LinuxIpsecMfaApplication(Adw.Application):
         if self._connection_factory is not None:
             self._scheduler = None
             return self._connection_factory()
+        if not self._simulation:
+            self._scheduler = None
+            return VpnConnection()
         self._scheduler = GlibScheduler()
         return Simulation(self._scheduler.schedule)
 
@@ -144,6 +158,10 @@ class LinuxIpsecMfaApplication(Adw.Application):
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    app = LinuxIpsecMfaApplication()
-    args = list(sys.argv) if argv is None else list(argv)
-    return int(app.run(args))
+    if ctypes.CDLL(None).prctl(4, 0, 0, 0, 0) != 0:  # PR_SET_DUMPABLE
+        raise SystemExit("Speicherabbilder lassen sich nicht deaktivieren.")
+    raw_args = list(sys.argv) if argv is None else list(argv)
+    simulation = "--simulation" in raw_args[1:]
+    gtk_args = [raw_args[0], *(arg for arg in raw_args[1:] if arg != "--simulation")]
+    app = LinuxIpsecMfaApplication(simulation=simulation)
+    return int(app.run(gtk_args))

@@ -33,12 +33,12 @@ Wir setzen die Alpha in sechs kleinen, einzeln testbaren Segmenten um (je Segmen
 - [x] Eine moderne, deutschsprachige Client-Oberfläche mit Python 3, PyGObject, GTK 4 und libadwaita erstellen (`gir1.2-gtk-4.0`, `gir1.2-adw-1` lokal installieren). Ein aufgeräumtes Karten-Layout mit HeaderBar, prominenter Statusanzeige (Text und Farbe) und klarer Hauptaktion umsetzen. Helles und dunkles Desktop-Design prüfen.
 - [x] Die Profileinstellungen für Gateway, Benutzername, PSK und Passwort sauber gegliedert oder aufklappbar statt als permanent offenes Rohformular anzeigen. PSK und Passwort verdeckt mit Umschalter zum Ein- und Ausblenden eingeben.
 - [x] Nach einer simulierten Codeanforderung den verdeckten SMS-Code-Schritt nahtlos im Hauptfenster (ohne störendes Popup) einblenden und fokussieren.
-- [ ] Oberfläche unter `xvfb-run` und manuell auf dem Desktop prüfen.
+- [x] Oberfläche unter `xvfb-run` und manuell auf dem Desktop prüfen.
 
 ### Segment 5 – System-Tray-Indikator (`ui/tray.py`, `ui/tray_dbus.py`)
 
-- [ ] Einen System-Tray-Indikator (StatusNotifierItem und DBusMenu über D-Bus, ohne GTK-3-Abhängigkeit im Prozess) für den Verbindungsstatus sowie schnelles Verbinden, Trennen und Einblenden bereitstellen.
-- [ ] In jedem Zustand **Simulation – kein VPN-Tunnel** auch im Tray-Status ausweisen. Falls die Desktop-Umgebung keinen Tray-Watcher anbietet, bleibt das Hauptfenster uneingeschränkt nutzbar.
+- [x] Einen System-Tray-Indikator (StatusNotifierItem und DBusMenu über D-Bus, ohne GTK-3-Abhängigkeit im Prozess) für den Verbindungsstatus sowie schnelles Verbinden, Trennen und Einblenden bereitstellen.
+- [x] In jedem Zustand **Simulation – kein VPN-Tunnel** auch im Tray-Status ausweisen. Falls die Desktop-Umgebung keinen Tray-Watcher anbietet, bleibt das Hauptfenster uneingeschränkt nutzbar.
 
 ### Segment 6 – Paket und Abnahme (`packaging/`, Build-Skript)
 

@@ -58,6 +58,7 @@ class MainWindow(Adw.ApplicationWindow):
         controller: UiController,
         application: Adw.Application | None = None,
         on_close: Callable[[], None] | None = None,
+        on_state_applied: Callable[[UiState], None] | None = None,
     ) -> None:
         super().__init__(
             application=application,
@@ -68,6 +69,7 @@ class MainWindow(Adw.ApplicationWindow):
         install_css(self.get_display())
         self._controller = controller
         self._on_close = on_close
+        self._on_state_applied = on_state_applied
         self._closed = False
         self._profile = ProfileSection(on_save=self._on_save)
         self._build_layout()
@@ -128,6 +130,8 @@ class MainWindow(Adw.ApplicationWindow):
         self.sms_entry.set_sensitive(ui.can_submit_sms)
         self.submit_sms_button.set_sensitive(ui.can_submit_sms)
         _apply_feedback(self.feedback_label, ui.error_message, ui.info_message)
+        if self._on_state_applied is not None:
+            self._on_state_applied(ui)
 
     def _build_layout(self) -> None:
         header = Adw.HeaderBar()
@@ -218,11 +222,14 @@ class MainWindow(Adw.ApplicationWindow):
                 self._on_close()
         return False
 
+    def trigger_connect(self) -> None:
+        self._controller.connect(self.get_credentials())
+
     def _on_save(self) -> None:
         self._controller.save_profile(self.get_credentials())
 
     def _on_connect(self) -> None:
-        self._controller.connect(self.get_credentials())
+        self.trigger_connect()
 
     def _on_submit_sms(self) -> None:
         self._controller.submit_sms_code(self.sms_entry.get_text())

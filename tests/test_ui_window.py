@@ -263,7 +263,8 @@ def test_application_activates_main_window_cleanly(tmp_path: Path) -> None:
     app = LinuxIpsecMfaApplication(
         profile_store=store,
         default_credentials=TEST_CREDENTIALS,
-        application_id=None,
+        enable_tray=False,
+        application_id="de.linux_ipsec_mfa.TestWindowActivate",
     )
     app.register(None)
     app.activate()

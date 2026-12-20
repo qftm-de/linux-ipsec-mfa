@@ -7,6 +7,9 @@ import gi
 from linux_ipsec_mfa.core.connection import Connection, Credentials
 from linux_ipsec_mfa.storage.profile import ProfileStore
 from linux_ipsec_mfa.ui.controller import ProfileRepository, UiController
+from linux_ipsec_mfa.ui.state import UiState
+from linux_ipsec_mfa.ui.tray import TrayActions, TrayBackend, TrayController
+from linux_ipsec_mfa.ui.tray_dbus import DbusTrayBackend
 from linux_ipsec_mfa.ui.window import MainWindow
 from linux_ipsec_mfa.vpn.simulation import TEST_CREDENTIALS, Simulation
 
@@ -55,6 +58,8 @@ class LinuxIpsecMfaApplication(Adw.Application):
         connection_factory: Callable[[], Connection] | None = None,
         profile_store: ProfileRepository | None = None,
         default_credentials: Credentials | None = TEST_CREDENTIALS,
+        tray_backend: TrayBackend | None = None,
+        enable_tray: bool = True,
         application_id: str | None = APP_ID,
     ) -> None:
         flags = Gio.ApplicationFlags.DEFAULT_FLAGS
@@ -64,17 +69,15 @@ class LinuxIpsecMfaApplication(Adw.Application):
         self._connection_factory = connection_factory
         self._profile_store = profile_store if profile_store is not None else ProfileStore()
         self._default_credentials = default_credentials
+        self._tray_backend = tray_backend
+        self._enable_tray = enable_tray
         self._scheduler: GlibScheduler | None = None
+        self._tray: TrayController | None = None
         self.window: MainWindow | None = None
 
     def do_activate(self) -> None:
         if self.window is None:
-            if self._connection_factory is not None:
-                connection = self._connection_factory()
-                self._scheduler = None
-            else:
-                self._scheduler = GlibScheduler()
-                connection = Simulation(self._scheduler.schedule)
+            connection = self._create_connection()
             controller = UiController(
                 connection=connection,
                 profile_store=self._profile_store,
@@ -84,11 +87,54 @@ class LinuxIpsecMfaApplication(Adw.Application):
                 controller=controller,
                 application=self,
                 on_close=self._on_window_closed,
+                on_state_applied=self._on_ui_state,
             )
+            self._start_tray(controller)
             self.window.load_initial_profile()
         self.window.present()
 
+    def _create_connection(self) -> Connection:
+        if self._connection_factory is not None:
+            self._scheduler = None
+            return self._connection_factory()
+        self._scheduler = GlibScheduler()
+        return Simulation(self._scheduler.schedule)
+
+    def _start_tray(self, controller: UiController) -> None:
+        if not self._enable_tray:
+            return
+        backend = self._tray_backend if self._tray_backend is not None else DbusTrayBackend()
+        actions = TrayActions(
+            on_connect=self._tray_connect,
+            on_cancel=controller.cancel,
+            on_disconnect=controller.disconnect,
+            on_show_window=self._tray_show_window,
+            on_quit=self._tray_quit,
+        )
+        self._tray = TrayController(backend=backend, actions=actions)
+        self._tray.start(controller.ui_state)
+
+    def _on_ui_state(self, ui: UiState) -> None:
+        if self._tray is not None:
+            self._tray.update(ui)
+
+    def _tray_connect(self) -> None:
+        if self.window is not None:
+            self.window.trigger_connect()
+
+    def _tray_show_window(self) -> None:
+        if self.window is not None:
+            self.window.present()
+
+    def _tray_quit(self) -> None:
+        if self.window is not None:
+            self.window.close()
+        self.quit()
+
     def _on_window_closed(self) -> None:
+        if self._tray is not None:
+            self._tray.close()
+            self._tray = None
         if self._scheduler is not None:
             self._scheduler.clear()
             self._scheduler = None

@@ -1,6 +1,6 @@
 # Spezifikation für linux-ipsec-mfa
 
-Stand 19. Dezember 2026. Diese Spezifikation beschreibt den geplanten Client und die offenen Fragen zum ersten Zielprofil. Funktionsnachweise am Gateway sind unten als solche gekennzeichnet.
+Stand 20. Dezember 2026. Diese Spezifikation beschreibt den geplanten Client und die offenen Fragen zum ersten Zielprofil. Funktionsnachweise am Gateway sind unten als solche gekennzeichnet.
 
 ## Ziel und Umfang
 
@@ -29,9 +29,10 @@ Alle vier Angaben sind für einen Verbindungsversuch erforderlich. PSK und Passw
 | Laut Fortinet gab es bis Version 8.0.1 keine neue Ausgabe des kostenlosen VPN-only-Clients. Für die separat lizenzierte Standalone-Ausgabe 7.4.9 dokumentiert Fortinet IKEv2 auch unter Linux. Der SMS-Ablauf des Zielprofils ist damit nicht belegt. | [Versionsvergleich 8.0.1](https://docs.fortinet.com/document/forticlient/8.0.1/administration-guide/269675/forticlient-feature-comparison) · [Standalone 7.4.9](https://docs.fortinet.com/document/forticlient/7.4.9/forticlient-standalone-user-guide/725845/introduction) |
 | Fortinet beschreibt für die IKEv2-Codeabfrage im FortiClient eine Fortinet-spezifische EAP-Erweiterung. | [Fortinet, IKEv2 und MFA](https://community.fortinet.com/fortigate-3/technical-tip-required-firmware-software-versions-for-using-fortitoken-mobile-or-otp-mfa-with-fortigate-ikev2-dialup-ipsec-219452) |
 | Auf Linux Mint 22 mit strongSwan `5.9.13-2ubuntu4.24.04.5` gelangen am 20. Dezember 2026 `IKE_SA_INIT` (`AES_CBC_256/HMAC_SHA2_256_128/PRF_HMAC_SHA2_256/ECP_384`), NAT-T, PSK-Authentifizierung, `EAP_IDENTITY` und `EAP_MSCHAPV2` (`EAP-MS-CHAPv2 succeeded`). Das Gateway löste daraufhin eine echte SMS aus und sendete in `IKE_AUTH` Antwort 4 ein erweitertes `EAP-Success`-Paket mit Zusatzdaten. Das unveränderte Systempaket strongSwan 5.9.13 verwarf dieses Paket mit `EAP Success/Failure has data` / `EAP verification failed` und erreichte keine Codeabfrage und keine `CHILD_SA`. | Bereinigter Einzellauf mit `swanctl --initiate` auf Linux Mint 22, 20. Dezember 2026 |
-| Im strongSwan-Projekt dokumentieren die Issues #3117 und #3120 dasselbe FortiGate-Verhalten (nicht-standardkonformes `EAP-Success`-Paket mit Zusatzdaten vor `EAP-GTC`). Ein dort verlinktes Dritt-Repository ohne erkennbare Lizenz wird nicht übernommen; ein eigener GPLv2-Nachweis auf Basis von strongSwan 5.9.13 steht aus. | [strongSwan-Issue #3117](https://github.com/strongswan/strongswan/issues/3117) · [strongSwan-Issue #3120](https://github.com/strongswan/strongswan/issues/3120) |
+| Andere Nutzer beschreiben eine ähnliche FortiGate-Fortsetzung vor EAP-GTC. Der eigene Testclient übernimmt keinen Drittpatch. | [strongSwan-Diskussion #3117](https://github.com/strongswan/strongswan/discussions/3117) · [Issue #3120](https://github.com/strongswan/strongswan/issues/3120) |
+| Auf Linux Mint 22 bestätigte der separate Testclient die IPv4-Identität des Gateways per PSK, durchlief EAP-MSCHAPv2 und erkannte die Fortsetzung. Nach der einmaligen SMS-Eingabe im GTK-Fenster gelangen die abschließende AUTH-Prüfung, die Installation der `CHILD_SA` (`0.0.0.0/0` Full-Tunnel), der Empfang eines per IKEv2 gelieferten IPv4-DNS-Servers, eine gültige DNS-Antwort eines lokal eingegebenen abweichenden internen DNS-Servers durch den IPsec-Tunnel (`IP_XFRM_POLICY`) und die saubere Trennung. | [Testbericht vom 20. Dezember 2026](einwahltest-2026-12-20.md), eigener Bau aus dem Ubuntu-Quellpaket `5.9.13-2ubuntu4.24.04.5` |
 
-Damit ist geklärt, dass Faktor 1 (PSK + `EAP-MSCHAPv2`) am Zielprofil funktioniert und den SMS-Versand auslöst. Das unveränderte Systempaket strongSwan 5.9.13 bricht jedoch unmittelbar danach im EAP-Parser ab (`EAP Success/Failure has data`). Eine echte Verbindung über die Oberfläche erfordert daher zuerst den technischen Nachweis des mehrstufigen EAP-/SMS-Dialogs im VPN-Unterbau ohne Vortäuschung fremder Clientidentitäten.
+Der Nachweis gilt für einen Zugang im isolierten Netzwerkraum. Die installierbare Alpha bleibt eine Simulation. Die Desktop-Integration (Routen und VPN-DNS einschließlich optionaler DNS-Vorgabe) sowie der Test unter Ubuntu 24.04 stehen aus.
 
 ## Anmeldeablauf
 

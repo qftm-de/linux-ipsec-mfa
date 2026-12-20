@@ -12,7 +12,7 @@ def test_selftest_fails_when_oversized_file_goes_undetected(monkeypatch) -> None
         selftest()
 
 
-@pytest.mark.parametrize(("folder", "limit"), [("scripts", 400), ("tests", 600)])
+@pytest.mark.parametrize(("folder", "limit"), [("scripts", 400), ("lab", 400), ("tests", 600)])
 @pytest.mark.parametrize("ending", ["", "\n", "\r\n"])
 def test_file_limit(tmp_path: Path, folder: str, limit: int, ending: str) -> None:
     path = tmp_path / folder / "example.py"

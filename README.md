@@ -2,7 +2,7 @@
 
 **Entwurf für einen unabhängigen Open-Source-Client für Ubuntu und Linux Mint.** Ziel ist die IPsec-Einwahl von envia TEL. Wer bereits einen solchen Zugang hat, soll nach Eingabe von Benutzername und Passwort den sechsstelligen SMS-Code im selben Verbindungsversuch eingeben können.
 
-**Es gibt noch keinen installierbaren Client.** Beim getesteten Zugang funktioniert die SMS-Anmeldung mit FortiClient® unter Windows. Unter Linux steht der Nachweis noch aus.
+**Die Alpha 0.1 simuliert die Anmeldung.** Am 20. Dezember 2026 gelangen auf Linux Mint 22 mit dem separaten [Einwahltest](docs/einwahltest.md) die echte Anmeldung per SMS, der Tunnelaufbau, eine DNS-Antwort durch den IPsec-Tunnel und die saubere Trennung. Der [Testbericht](docs/einwahltest-2026-12-20.md) dokumentiert den Ablauf für diesen Zugang.
 
 ## Warum ein eigener Client?
 
@@ -21,9 +21,9 @@ Die Anwendung soll ein Profil verwalten. Gateway und Benutzername gehören in di
 
 ## Projektstand
 
-Im bisherigen Test unter Linux Mint 22 beantwortete strongSwan 5.9.13 die EAP-MSCHAPv2-Challenge und erhielt anschließend `EAP/FAIL`. Eine Codeabfrage war nicht sichtbar. Die Ursache ist offen.
+Das unveränderte strongSwan-Paket 5.9.13 verwirft nach der Passwortprüfung die erweiterte EAP-Erfolgsmeldung. Der Testclient verarbeitet die Fortsetzung im selben Versuch und fragt den Code im GTK-Fenster ab. Er nutzt einen eigenen Netzwerkraum. Desktop-Anwendungen verwenden diesen Tunnel nicht.
 
-Der [Umsetzungsplan](docs/plan.md) sieht zuerst eine lokal installierbare Alpha mit grafischer Oberfläche und simulierter SMS-Anmeldung vor. Danach folgen die Prüfung der Zugangsdaten und der Nachweis der interaktiven Codeabfrage und des Tunnelaufbaus unter Ubuntu.
+Für die nächste Etappe im [Umsetzungsplan](docs/plan.md) fehlen noch die Desktop-Integration (Routen und VPN-DNS einschließlich optionaler DNS-Vorgabe) und der Test auf Ubuntu 24.04.
 
 Die [Spezifikation](docs/spezifikation.md) beschreibt den Anmeldeablauf, den technischen Stand, die Anforderungen an den Umgang mit Zugangsdaten und die Tests für eine erste Veröffentlichung.
 

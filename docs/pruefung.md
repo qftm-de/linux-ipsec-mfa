@@ -1,12 +1,12 @@
 # Prüfliste zur Veröffentlichung von linux-ipsec-mfa
 
-Stand 19. Dezember 2026 · [Projektbeschreibung](../README.md) · [Spezifikation](spezifikation.md)
+Stand 20. Dezember 2026 · [Projektbeschreibung](../README.md) · [Spezifikation](spezifikation.md)
 
 **Ziel ist ein unabhängiger Linux-Client für die IPsec-Einwahl von envia TEL mit SMS-Code.** Nutzer bringen einen eigenen Zugang mit. Der Client soll den regulären zweiten Faktor im laufenden Anmeldeversuch unterstützen. Die Veröffentlichung umfasst den eigenen Code, die Anleitung und ein fiktives Beispiel.
 
 ## Was der Entwurf bereits abdeckt
 
-- Die [Spezifikation](spezifikation.md) trennt die funktionierende Windows-Anmeldung vom bisher erfolglosen Versuch unter Linux Mint. Ein erfolgreicher Ubuntu-Test steht aus.
+- Die [Spezifikation](spezifikation.md) dokumentiert die Windows-Anmeldung sowie die [erfolgreiche, isolierte SMS-Einwahl einschließlich DNS-Datenverkehr im Tunnel unter Linux Mint 22](einwahltest-2026-12-20.md). Die Desktop-Integration und ein erfolgreicher Ubuntu-Test stehen aus.
 - Das Projekt enthält Quellcode, Tests, Dokumentation und die Konfiguration für GitHub Actions. Der Lizenztext in [LICENSE](../LICENSE) stimmt bytegenau mit der GNU GPL Version 2 auf dem Prüfsystem überein. Es gibt keine mitgelieferten Fremdpakete oder Kundenprofile.
 - Der Projektname ist eigenständig. Die Anbieternamen beschreiben das Zielprofil und die verwendeten Produkte. Diese Abgrenzung beibehalten, Logos weglassen und keine offizielle Unterstützung behaupten ([§ 23 MarkenG](https://www.gesetze-im-internet.de/markeng/__23.html), [Fortinets Markenhinweise](https://www.fortinet.com/corporate/about-us/contact-us/fortinet-trademark-guidelines)).
 

@@ -1,0 +1,91 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Änderungen vom 20.12.2026 für den isolierten SMS-Test. Herkunft siehe docs/einwahltest.md.
+--- a/src/libcharon/encoding/payloads/eap_payload.c
++++ b/src/libcharon/encoding/payloads/eap_payload.c
+@@ -134,6 +134,12 @@
+ 		case EAP_SUCCESS:
+ 		case EAP_FAILURE:
+ 		{
++			if (code == EAP_SUCCESS && streq(lib->ns, "sms-test") &&
++				(length == 5 || (length == 6 && this->data.ptr[5] == 0)) &&
++				this->data.ptr[4] == EAP_GTC)
++			{
++				return SUCCESS;
++			}
+ 			if (this->data.len != 4)
+ 			{
+ 				DBG1(DBG_ENC, "EAP Success/Failure has data");
+@@ -315,7 +321,7 @@
+ METHOD2(payload_t, eap_payload_t, destroy, void,
+ 	private_eap_payload_t *this)
+ {
+-	chunk_free(&this->data);
++	chunk_clear(&this->data);
+ 	free(this);
+ }
+ 
+--- a/src/libcharon/sa/ikev2/authenticators/eap_authenticator.c
++++ b/src/libcharon/sa/ikev2/authenticators/eap_authenticator.c
+@@ -109,6 +109,10 @@
+ 	 * EAP identity of peer
+ 	 */
+ 	identification_t *eap_identity;
++
++	enum { SMS_START, SMS_PASSWORD, SMS_PROOF, SMS_MARKER,
++		   SMS_NEXT, SMS_TOKEN, SMS_SENT } sms;
++	uint8_t sms_id;
+ };
+ 
+ /**
+@@ -628,6 +632,8 @@
+ 	return FAILED;
+ }
+ 
++#include "sms_peer.h"
++
+ METHOD(authenticator_t, process_client, status_t,
+ 	private_eap_authenticator_t *this, message_t *message)
+ {
+@@ -656,6 +662,14 @@
+ 													PLV2_EAP);
+ 	if (eap_payload)
+ 	{
++		if (streq(lib->ns, "sms-test"))
++		{
++			status_t status = sms_process(this, eap_payload);
++			if (status != SUCCESS)
++			{
++				return status;
++			}
++		}
+ 		switch (eap_payload->get_code(eap_payload))
+ 		{
+ 			case EAP_REQUEST:
+--- a/src/libcharon/plugins/eap_gtc/eap_gtc.c
++++ b/src/libcharon/plugins/eap_gtc/eap_gtc.c
+@@ -18,6 +18,7 @@
+ 
+ #include <daemon.h>
+ #include <library.h>
++#include "sms_prompt.h"
+ 
+ #define GTC_REQUEST_MSG "password"
+ 
+@@ -101,7 +102,8 @@
+ 	chunk_t key;
+ 	size_t len;
+ 
+-	shared = lib->credmgr->get_shared(lib->credmgr, SHARED_EAP,
++	shared = streq(lib->ns, "sms-test") ? sms_prompt() :
++			 lib->credmgr->get_shared(lib->credmgr, SHARED_EAP,
+ 									  this->peer, this->server);
+ 	if (shared == NULL)
+ 	{
+@@ -126,6 +128,7 @@
+ 
+ 	*out = eap_payload_create_data(chunk_create((void*)res,
+ 								   sizeof(eap_gtc_header_t) + len));
++	memwipe(res, sizeof(eap_gtc_header_t) + len);
+ 	return NEED_MORE;
+ }
+ 

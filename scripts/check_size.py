@@ -11,7 +11,7 @@ SOURCE_LIMIT = 400
 TEST_LIMIT = 600
 FUNCTION_LIMIT = 50
 CLASS_LIMIT = 200
-ROOTS = ("linux_ipsec_mfa", "tests", "scripts")
+ROOTS = ("linux_ipsec_mfa", "tests", "scripts", "lab")
 
 
 def check_file(path: Path, limit: int) -> list[str]:

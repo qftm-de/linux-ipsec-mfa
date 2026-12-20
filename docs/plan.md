@@ -1,6 +1,6 @@
 # Umsetzungsplan für linux-ipsec-mfa
 
-Stand 19. Dezember 2026
+Stand 20. Dezember 2026
 
 **Erstes Ziel ist eine lokal installierbare Alpha für Ubuntu 24.04 und Linux Mint 22.** Damit lässt sich der gesamte Bedienablauf vom Speichern eines fiktiven Profils bis zum Trennen ausprobieren. Für diese Tests werden weder ein VPN-Zugang noch eine echte SMS benötigt.
 
@@ -52,10 +52,12 @@ Wir setzen die Alpha in sechs kleinen, einzeln testbaren Segmenten um (je Segmen
 
 Stand 20. Dezember 2026 (Linux Mint 22, strongSwan `5.9.13-2ubuntu4.24.04.5`): Nach Korrektur des Benutzernamens und Abgleich der IKEv2-/ESP-Parameter (`AES256/SHA256`, `ECP_384` / DH-Gruppe 20, `vips = 0.0.0.0`) gelangen PSK-Authentifizierung, `EAP_IDENTITY` und `EAP_MSCHAPV2` (`EAP-MS-CHAPv2 succeeded`). Das Gateway löste eine echte SMS aus. In `IKE_AUTH` Antwort 4 sendete es ein erweitertes `EAP-Success`-Paket mit Zusatzdaten, das das unveränderte Systempaket strongSwan 5.9.13 mit `EAP Success/Failure has data` / `EAP verification failed` verwarf.
 
+- [x] Den [isolierten Einwahltest](einwahltest.md) mit dem lokalen EAP-Dialog bauen und ohne echte Zugangsdaten prüfen.
 - [x] Vor dem nächsten Anmeldeversuch Gateway, Benutzername, PSK, Passwort und IKEv2-Parameter lokal mit den Angaben des Anbieters abgleichen. Geheimnisse aus Protokollen, Prozessargumenten und Testberichten heraushalten.
 - [ ] Unter Ubuntu 24.04 einen einzelnen Anmeldeversuch mit strongSwan manuell starten. Prüfen, ob der Dienst die Codeanforderung erkennt und den Code in derselben Sitzung übergeben kann. Keine automatischen Wiederholungen auslösen.
 - [x] Bei ausbleibender Codeanforderung Systemversion, Paketversion und letzten bestätigten Anmeldeschritt festhalten. Die Unterstützung des konkreten MFA-Dialogs klären, bevor die echte Verbindung in der Oberfläche aktiviert wird.
-- [ ] Den technischen Nachweis mit SMS-Anmeldung, installierter `CHILD_SA` und Zugriff auf einen freigegebenen Testdienst erbringen.
+- [x] [Einwahl unter Linux Mint 22 am 20. Dezember 2026](einwahltest-2026-12-20.md). Am eigenen Gateway den SMS-Code im selben Versuch übergeben, `CHILD_SA` im isolierten Netzwerkraum installieren und den Tunnel nach 60 Sekunden sauber trennen.
+- [x] Den Zugriff auf einen ausdrücklich freigegebenen Testdienst durch den Tunnel prüfen (20. Dezember 2026, 09:11 Uhr MEZ, Linux Mint 22: DNS-Antwort des lokal eingegebenen internen DNS-Servers über per `IP_XFRM_POLICY` gebundene `CHILD_SA` im isolierten Netzwerkraum empfangen; Gateway vergab `0.0.0.0/0` Full-Tunnel und einen abweichenden IKEv2-DNS).
 - [ ] Den nachgewiesenen Ablauf über die gemeinsame Schnittstelle in die Oberfläche integrieren. Die Oberfläche mit Benutzerrechten ausführen und dem VPN-Dienst die Netzwerkkonfiguration überlassen.
 - [ ] **Verbunden** erst bei installierter `CHILD_SA` anzeigen. Zielnetze und DNS prüfen. Bei Abbruch oder Trennen nur die zu diesem Profil gehörenden Sitzungen, Routen und DNS-Einstellungen entfernen.
 

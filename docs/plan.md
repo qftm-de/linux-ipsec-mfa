@@ -25,8 +25,8 @@ Wir setzen die Alpha in sechs kleinen, einzeln testbaren Segmenten um (je Segmen
 
 ### Segment 3 – UI-Zustandsmodell und Verdrahtung (`ui/state.py`, Controller)
 
-- [ ] **Speichern**, **Verbinden**, **Abbrechen** und **Trennen** je nach Verbindungszustand aktivieren. Status mit Text und Farbe abbilden und in jedem Zustand **Simulation – kein VPN-Tunnel** vorgeben.
-- [ ] Ablauf zwischen `core/`, `storage/` und Oberfläche ohne Display vollständig per `pytest` prüfen (einschließlich SMS-Feld-Steuerung, Leeren nach Übergabe/Abbruch und Fehleranzeige).
+- [x] **Speichern**, **Verbinden**, **Abbrechen** und **Trennen** je nach Verbindungszustand aktivieren. Status mit Text und Farbe abbilden und in jedem Zustand **Simulation – kein VPN-Tunnel** vorgeben.
+- [x] Ablauf zwischen `core/`, `storage/` und Oberfläche ohne Display vollständig per `pytest` prüfen (einschließlich SMS-Feld-Steuerung, Leeren nach Übergabe/Abbruch und Fehleranzeige).
 
 ### Segment 4 – Modernes GTK-4-/libadwaita-Hauptfenster (`ui/window.py`, `ui/app.py`)
 

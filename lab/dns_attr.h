@@ -30,7 +30,7 @@ static bool is_allowed_ipv4(uint32_t addr_be)
     return first != 0 && first != 127 && first < 224;
 }
 
-static bool is_valid_ipv4_target(const char *text, struct in_addr *out)
+static inline bool is_valid_ipv4_target(const char *text, struct in_addr *out)
 {
     struct in_addr parsed;
     if (!text || !text[0] || inet_pton(AF_INET, text, &parsed) != 1) return false;
@@ -119,12 +119,12 @@ static void dns_attr_handler_init(dns_attr_handler_t *self)
     atomic_init(&self->dns[1], 0);
 }
 
-static uint32_t dns_attr_primary(const dns_attr_handler_t *self)
+static inline uint32_t dns_attr_primary(const dns_attr_handler_t *self)
 {
     return atomic_load(&self->dns[0]);
 }
 
-static bool dns_attr_matches(const dns_attr_handler_t *self, uint32_t addr_be)
+static inline bool dns_attr_matches(const dns_attr_handler_t *self, uint32_t addr_be)
 {
     return addr_be != 0 &&
            (atomic_load(&self->dns[0]) == addr_be || atomic_load(&self->dns[1]) == addr_be);

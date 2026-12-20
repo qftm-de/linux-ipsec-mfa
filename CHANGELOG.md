@@ -3,21 +3,28 @@
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen folgen
 PEP 440.
 
-## 0.1.0a1 - Unveröffentlicht
+## 0.2.0 - 2026-12-20
+
+Erste funktionsfähige Desktop-Vorabversion mit echter IPsec-IKEv2-Einwahl und SMS-Code (bestätigt unter Linux Mint 22; Abnahme unter Ubuntu 24.04 steht aus).
 
 ### Hinzugefügt
 
-- Spezifikation, Umsetzungsplan und Prüfliste unter `docs/`.
-- Projektkonfiguration, GitHub-Issue-Formulare und Vorlage für Pull Requests.
-- GitHub Actions für Ruff, pytest, Größenprüfung und Gitleaks sowie wöchentliche
-  Dependabot-Prüfungen für Actions.
+- Nativer XFRM-VPN-Worker (`native/`, `scripts/build_worker.sh`) auf Basis des Ubuntu-Noble-Quellpakets strongSwan `5.9.13-2ubuntu4.24.04.5` mit eigenem GPLv2-Patch für die EAP-GTC-Fortsetzung, dynamischen lokalen IKE-Ports, `DPD`, Rekeying-Unterstützung und strenger `IDr`-Bindung.
+- Privilegierter `systemd`-Hilfsdienst (`linux-ipsec-mfa-helper.service`) mit `SO_PEERCRED`, `pidfd`-Prüfung, Polkit-Autorisierung (`de.linux-ipsec-mfa.manage`), isolierter XFRM-Schnittstelle `xfrm-lipmfa0` (`ip -batch -`), `systemd-resolved`-Steuerung über D-Bus und verifiziertem Rollback inklusive Crash-Recovery.
+- Optionale Profilfelder für VPN-DNS (IPv4), DNS-Routingdomänen (Split-DNS) und Split-Tunnel-Zielnetze (CIDR) bei strikter Validierung und Trennung von Echtprofil (`enviatel`) und Simulationsprofil (`simulation`).
+- Echte `VpnConnection`-Anbindung in Hauptfenster und System-Tray; Offline-Simulation bleibt über `--simulation` verfügbar.
+- Aktualisiertes DEB-Build-Skript (`linux-ipsec-mfa_0.2.0_amd64.deb`), GPLv2-Quellpaket-Skript (`scripts/build_source_bundle.py`) sowie [Installationsanleitung](docs/installation.md).
+- Eigene Farbpalette, Versionsanzeige im Fenstertitel, dedupliziertes Minilog mit Fehlerdetails und GitHub-Sponsors-Konfiguration (`.github/FUNDING.yml`).
 
 ### Korrigiert
 
-- Die Größenprüfung akzeptiert Dateien an der Zeilengrenze auch mit abschließendem
-  Zeilenumbruch und prüft die Grenzen für Funktionen, Methoden und Klassen.
-- Der Selbsttest der Größenprüfung erkennt Fehler auch mit `python3 -O`.
+- Bereits vorhandene spezifischere Host-Routen zum VPN-Gateway werden wiederverwendet, ohne bestehende Systemrouten zu überschreiben oder beim Trennen zu löschen.
+- Abfragefehler bei `ip link show` werden beim Cleanup von nachweislich nicht vorhandenen Schnittstellen getrennt behandelt.
 
-### Offen
+## 0.1.0a1 - 2026-12-20
 
-- Siehe [Umsetzungsplan für die Alpha](docs/plan.md).
+### Hinzugefügt
+
+- Vollständige GTK-4-/libadwaita-Oberfläche mit simuliertem SMS-Ablauf, `libsecret`-Profilspeicher, System-Tray-Indikator (D-Bus), aufklappbarem Minilog und lokalem Alpha-DEB-Paket.
+- Isolierter Einwahltest (`lab/`) mit lokalem EAP-Dialog, Tunnel-/DNS-Check und bereinigtem Testbericht (`docs/einwahltest-2026-12-20.md`).
+- Projektkonfiguration, GitHub Actions (Ruff, pytest, Größenprüfung, Gitleaks), Vorlagen und Dokumentation unter `docs/`.

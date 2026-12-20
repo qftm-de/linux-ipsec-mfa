@@ -59,13 +59,14 @@ Stand 20. Dezember 2026 (Linux Mint 22, strongSwan `5.9.13-2ubuntu4.24.04.5`): N
 - [x] [Einwahl unter Linux Mint 22 am 20. Dezember 2026](einwahltest-2026-12-20.md). Am eigenen Gateway den SMS-Code im selben Versuch übergeben, `CHILD_SA` im isolierten Netzwerkraum installieren und den Tunnel nach 60 Sekunden sauber trennen.
 - [x] Den Zugriff auf einen ausdrücklich freigegebenen Testdienst durch den Tunnel prüfen (20. Dezember 2026, 09:11 Uhr MEZ, Linux Mint 22: DNS-Antwort des lokal eingegebenen internen DNS-Servers über per `IP_XFRM_POLICY` gebundene `CHILD_SA` im isolierten Netzwerkraum empfangen; Gateway vergab `0.0.0.0/0` Full-Tunnel und einen abweichenden IKEv2-DNS).
 - [x] Den nachgewiesenen Ablauf über die gemeinsame Schnittstelle in die Oberfläche integrieren. Die Oberfläche mit Benutzerrechten ausführen und dem VPN-Dienst (`linux-ipsec-mfa-helper.service`) die Netzwerkkonfiguration überlassen (`0.2.0`-DEB-Paket mit nativem XFRM-Worker, `ip -batch -` und `systemd-resolved`-D-Bus).
-- [ ] **Verbunden** erst bei installierter `CHILD_SA` anzeigen, Zielnetze und DNS am echten System (Linux Mint 22 und Ubuntu 24.04) aus dem installierten Paket heraus prüfen. Bei Abbruch oder Trennen nur die zu diesem Profil gehörenden Sitzungen, Routen und DNS-Einstellungen entfernen.
+- [x] **Verbunden** erst bei installierter `CHILD_SA` anzeigen und am eigenen Zugang unter Linux Mint 22 im echten Desktop-Betrieb aus dem installierten `0.2.0`-Paket heraus bestätigen (inklusive Wiederverwendung bestehender Gateway-Routen und optionalem VPN-DNS).
+- [ ] Nachkontrolle von sauberem Trennen, Deinstallation und vollständiger Abnahme unter Ubuntu 24.04 dokumentieren.
 
-**Abnahme für 0.2** ist eine über die installierte Anwendung gestartete, per SMS bestätigte und sauber getrennte Verbindung unter Ubuntu.
+**Abnahme für 0.2** ist eine über die installierte Anwendung gestartete, per SMS bestätigte und sauber getrennte Verbindung unter Linux Mint 22 (bestätigt) und Ubuntu 24.04 (offen).
 
 ## 1.0 – Abnahme und Veröffentlichung
 
 - [ ] Die [Abnahmetests](spezifikation.md#abnahmetests) unter Ubuntu 24.04 und Linux Mint 22 durchführen. Ergebnisse und getestete Versionen je System getrennt dokumentieren.
-- [ ] Installation, Aktualisierung, Deinstallation und Löschen der Zugangsdaten beschreiben. Ein fiktives Beispielprofil und einen privaten Meldeweg für Sicherheitsprobleme ergänzen.
-- [ ] Die [Prüfliste zur Veröffentlichung](pruefung.md) abarbeiten. Paket und zugehörigen Quellcode einschließlich Build-Skripten auf Vollständigkeit, Lizenzhinweise und versehentlich enthaltene Kundendaten prüfen.
-- [ ] Version 1.0 nach erfolgreicher Abnahme auf beiden Zielsystemen veröffentlichen. Die Kompatibilitätsangabe auf die geprüften Profile und Versionen beschränken.
+- [x] Installation, Aktualisierung, Deinstallation, Löschen der Zugangsdaten, fiktives Beispielprofil ([installation.md](installation.md)) und GPLv2-Quellpaket-Bau (`scripts/build_source_bundle.py`) dokumentieren.
+- [ ] Privaten Meldeweg für Sicherheitsprobleme auf GitHub (Private Vulnerability Reporting) aktivieren und testen.
+- [ ] Die [Prüfliste zur Veröffentlichung](pruefung.md) vollständig abarbeiten und Version 1.0 nach erfolgreicher Abnahme auf beiden Zielsystemen veröffentlichen. Die Kompatibilitätsangabe auf die geprüften Profile und Versionen beschränken.

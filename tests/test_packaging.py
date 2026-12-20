@@ -7,7 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from scripts.build_deb import DEB_FILENAME, SERVICE_NAME, build_deb
+from linux_ipsec_mfa import __version__
+from scripts.build_deb import DEB_FILENAME, PACKAGE_VERSION, SERVICE_NAME, build_deb
+from scripts.build_source_bundle import SOURCE_FILENAME, build_source_bundle
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DESKTOP_FILE = REPO_ROOT / "packaging" / "de.linux_ipsec_mfa.Client.desktop"
@@ -58,6 +60,10 @@ def test_svg_icon_is_valid_and_independent() -> None:
     lowered = raw.lower()
     for forbidden in ("fortinet", "fortigate", "forticlient", "envia"):
         assert forbidden not in lowered
+
+
+def test_package_version_matches_app_version() -> None:
+    assert __version__ == PACKAGE_VERSION
 
 
 def test_build_deb_declares_required_metadata_and_scripts(tmp_path: Path) -> None:
@@ -162,3 +168,46 @@ def test_extracted_deb_launcher_executes_packaged_code_only(tmp_path: Path) -> N
     )
     assert result.returncode == 0, result.stderr
     assert "help" in result.stdout.lower() or "aufruf" in result.stdout.lower()
+
+
+def test_build_source_bundle_verifies_upstream_hashes_and_packages_sources(tmp_path: Path) -> None:
+    import hashlib
+    import tarfile
+
+    cache_dir = tmp_path / "cache"
+    cache_dir.mkdir()
+    sample = cache_dir / "upstream.tar.bz2"
+    sample.write_bytes(b"gplv2-upstream-source")
+    good_hash = hashlib.sha256(sample.read_bytes()).hexdigest()
+
+    with pytest.raises(ValueError, match="SHA256"):
+        build_source_bundle(
+            repo_root=REPO_ROOT,
+            output_dir=tmp_path / "out",
+            cache_dir=cache_dir,
+            expected_upstream=(("upstream.tar.bz2", "0" * 64),),
+        )
+
+    bundle = build_source_bundle(
+        repo_root=REPO_ROOT,
+        output_dir=tmp_path / "out",
+        cache_dir=cache_dir,
+        expected_upstream=(("upstream.tar.bz2", good_hash),),
+    )
+    assert bundle == tmp_path / "out" / SOURCE_FILENAME
+    with tarfile.open(bundle, "r:gz") as archive:
+        members = archive.getmembers()
+        names = {member.name for member in members}
+    assert f"linux-ipsec-mfa-{PACKAGE_VERSION}/LICENSE" in names
+    assert f"linux-ipsec-mfa-{PACKAGE_VERSION}/lab/strongswan.patch" in names
+    assert f"linux-ipsec-mfa-{PACKAGE_VERSION}/upstream/strongswan/upstream.tar.bz2" in names
+    assert all(m.uid == 0 and m.gid == 0 and m.uname == "root" for m in members)
+
+    cli = subprocess.run(
+        ["python3", str(REPO_ROOT / "scripts" / "build_source_bundle.py"), "--help"],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert cli.returncode == 0, cli.stderr

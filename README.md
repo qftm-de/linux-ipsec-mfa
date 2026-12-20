@@ -1,39 +1,38 @@
 # linux-ipsec-mfa
 
-**Entwurf für einen unabhängigen Open-Source-Client für Ubuntu und Linux Mint.** Ziel ist die IPsec-Einwahl von envia TEL. Wer bereits einen solchen Zugang hat, soll nach Eingabe von Benutzername und Passwort den sechsstelligen SMS-Code im selben Verbindungsversuch eingeben können.
+**Unabhängiger Open-Source-Client für die IPsec-IKEv2-Einwahl mit SMS-Code unter Ubuntu 24.04 und Linux Mint 22.** Erstes Zielprofil ist der IPsec-Einwahlzugang von envia TEL. Wer bereits einen eigenen Zugang hat, meldet sich mit Gateway, PSK, Benutzername und Passwort an und bestätigt den sechsstelligen SMS-Code im selben Verbindungsversuch.
 
-**Die Alpha 0.1 simuliert die Anmeldung.** Am 20. Dezember 2026 gelangen auf Linux Mint 22 mit dem separaten [Einwahltest](docs/einwahltest.md) die echte Anmeldung per SMS, der Tunnelaufbau, eine DNS-Antwort durch den IPsec-Tunnel und die saubere Trennung. Der [Testbericht](docs/einwahltest-2026-12-20.md) dokumentiert den Ablauf für diesen Zugang.
+**Aktueller Stand (Version `0.2.0`, 20. Dezember 2026):** Die echte Desktop-Verbindung mit SMS-Bestätigung, eigener XFRM-Schnittstelle (`xfrm-lipmfa0`), optionalem VPN-DNS/Split-DNS/Split-Tunnel und getrenntem `systemd`-Hilfsdienst läuft auf **Linux Mint 22**. Die Abnahme unter **Ubuntu 24.04** steht noch aus. Der Offline-Simulationsmodus bleibt über `linux-ipsec-mfa --simulation` verfügbar.
 
 ## Warum ein eigener Client?
 
-Der [kostenlose FortiClient VPN 7.4.3 für Linux](https://docs.fortinet.com/document/forticlient/7.4.3/administration-guide/269779) unterstützt kein IPsec. Fortinet nennt für die [separat lizenzierte Standalone-Ausgabe 7.4.9](https://docs.fortinet.com/document/forticlient/7.4.9/forticlient-standalone-user-guide/725845/introduction) IKEv2 auch unter Linux. Ob diese Ausgabe den SMS-Dialog dieses Zugangs unterstützt, ist offen.
+Der [kostenlose FortiClient VPN 7.4.3 für Linux](https://docs.fortinet.com/document/forticlient/7.4.3/administration-guide/269779) unterstützt kein IPsec. Das unveränderte Ubuntu-Systempaket strongSwan `5.9.13` verwirft nach der Passwortprüfung die erweiterte EAP-Erfolgsmeldung des Gateways (`EAP Success/Failure has data`), sodass keine Codeeingabe erscheint.
 
-Der freie Linux-Client soll die bestehende Zwei-Faktor-Anmeldung unterstützen. Die Nutzer tragen die Daten ihres eigenen Zugangs lokal ein.
+`linux-ipsec-mfa` nutzt einen isolierten, minimal gepatchten strongSwan-Worker auf einer eigenen XFRM-Schnittstelle, lässt die Systeminstallation von strongSwan unverändert und täuscht keine fremde Clientidentität vor.
 
-## Geplanter Ablauf
+## Funktionen und Sicherheit
 
-Die Anwendung soll ein Profil verwalten. Gateway und Benutzername gehören in die lokale Profilkonfiguration, PSK (Pre-Shared Key) und Passwort in den Systemschlüsselbund. Der Client soll den SMS-Code nur im laufenden Versuch verwenden und anschließend verwerfen.
+- **Moderne Desktop-Oberfläche:** GTK 4 und libadwaita mit System-Tray-Indikator (D-Bus), aufklappbarem Verbindungsprofil, integriertem SMS-Schritt und Minilog.
+- **Sichere Ablage:** Profildaten (Gateway, Benutzername sowie optionale VPN-DNS-, Routingdomänen- und Split-Tunnel-Vorgaben) liegen lokal im Benutzerverzeichnis; PSK und Passwort ausschließlich im Systemschlüsselbund (`libsecret`). Der sechsstellige SMS-Code wird nie gespeichert und nach einmaliger Übergabe verworfen.
+- **Privilegientrennung:** Die Oberfläche läuft mit normalen Benutzerrechten. Der schmale `systemd`-Hilfsdienst (`linux-ipsec-mfa-helper.service`) prüft Aufrufer per `SO_PEERCRED`, `pidfd` und Polkit, verwaltet ausschließlich die eigene XFRM-Schnittstelle `xfrm-lipmfa0` über `ip -batch -` sowie `systemd-resolved` über D-Bus (keine Adressen oder Geheimnisse in Prozessargumenten oder Logs) und räumt beim Trennen rückstandsfrei auf.
 
-1. Gateway, PSK, Benutzername und Passwort eingeben und **Speichern** wählen.
-2. **Connect** wählen. Der Client startet IKEv2 und wartet auf die Codeanforderung des Gateways.
-3. Sobald die Anforderung eintrifft, zeigt der Client **Warte auf SMS-Code**. Den empfangenen sechsstelligen Code eingeben und bestätigen. Der Client übermittelt ihn im selben Anmeldeversuch.
-4. Sobald der IPsec-Tunnel steht, zeigt der Client **Verbunden** an und bietet **Trennen** an.
+## Installation und Dokumentation
 
-## Projektstand
+- [Installation, Beispielprofil und Deinstallation (0.2.0)](docs/installation.md)
+- [Testbericht vom 20. Dezember 2026](docs/einwahltest-2026-12-20.md) und [isolierter Einwahltest](docs/einwahltest.md)
+- [Spezifikation](docs/spezifikation.md), [Umsetzungsplan](docs/plan.md) und [Prüfliste zur Veröffentlichung](docs/pruefung.md)
 
-Das unveränderte strongSwan-Paket 5.9.13 verwirft nach der Passwortprüfung die erweiterte EAP-Erfolgsmeldung. Der Testclient verarbeitet die Fortsetzung im selben Versuch und fragt den Code im GTK-Fenster ab. Er nutzt einen eigenen Netzwerkraum. Desktop-Anwendungen verwenden diesen Tunnel nicht.
-
-Für die nächste Etappe im [Umsetzungsplan](docs/plan.md) fehlen noch die Desktop-Integration (Routen und VPN-DNS einschließlich optionaler DNS-Vorgabe) und der Test auf Ubuntu 24.04.
-
-Die [Spezifikation](docs/spezifikation.md) beschreibt den Anmeldeablauf, den technischen Stand, die Anforderungen an den Umgang mit Zugangsdaten und die Tests für eine erste Veröffentlichung.
-
-Bitte keine echten Gateway-Adressen, Zugangsdaten, Profil-Exporte, SMS-Codes oder Rohprotokolle in Issues oder Beiträge aufnehmen.
+Bitte keine echten Gateway-Adressen, internen Netze, Zugangsdaten, Profil-Exporte, SMS-Codes oder Rohprotokolle in Issues oder Beiträge aufnehmen.
 
 ## Unabhängigkeit und Lizenz
 
-`linux-ipsec-mfa` ist ein unabhängiges Projekt. envia TEL bezeichnet den vorgesehenen Einwahlzugang. FortiGate® und FortiClient® sind Marken von Fortinet, Inc. Die Namen beschreiben das Zielsystem und den verwendeten Windows-Client. Das Projekt liefert keine Herstellersoftware oder Kundenprofile mit.
+`linux-ipsec-mfa` ist ein unabhängiges Open-Source-Projekt ohne Verbindung zu envia TEL oder Fortinet. envia TEL bezeichnet das erste Zielprofil; FortiGate® und FortiClient® sind Marken von Fortinet, Inc. Das Projekt enthält keine Herstellerprogramme, Logos oder Kundenprofile.
 
-Eigener Projektcode ist unter **GPL-2.0-or-later** vorgesehen. Der Lizenztext steht in [LICENSE](LICENSE).
+Der eigene Quellcode, die selbst verfasste Dokumentation und die eigenen Beispiele stehen unter der GNU General Public License, Version 2 oder jeder späteren Version nach Wahl der Nutzer (`GPL-2.0-or-later`). Der Lizenztext steht in der Datei [LICENSE](LICENSE). Für statisch im Worker eingebundene Bibliotheken aus Ubuntu-strongSwan gelten deren jeweilige Lizenzhinweise in [packaging/copyright](packaging/copyright); bei Weitergabe eines Binär-DEB steht das korrespondierende Quellpaket (`scripts/build_source_bundle.py`) am selben Ort bereit.
+
+## Unterstützung
+
+Das Projekt bleibt unabhängig und unter `GPL-2.0-or-later`. Wer die Entwicklung unterstützen möchte, kann das über [GitHub Sponsors](https://github.com/sponsors/qftm-de) tun. Eine Spende begründet keinen Anspruch auf Support, eine bestimmte Weiterentwicklung oder eine Verbindung zu envia TEL.
 
 ## Mitwirken und Sicherheit
 

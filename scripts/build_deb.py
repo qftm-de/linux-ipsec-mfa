@@ -149,7 +149,7 @@ def _write_debian_meta(stage_root: Path) -> None:
         "Section: net\n"
         "Priority: optional\n"
         f"Architecture: {ARCHITECTURE}\n"
-        "Maintainer: linux-ipsec-mfa Projekt <noreply@example.org>\n"
+        "Maintainer: linux-ipsec-mfa Projekt <356555467+qftm-de@users.noreply.github.com>\n"
         f"Depends: {', '.join(DEPENDS)}\n"
         "Recommends: libsecret-tools\n"
         f"Installed-Size: {_installed_size_kib(stage_root)}\n"

@@ -6,17 +6,15 @@ Stand 20. Dezember 2026 · [Projektbeschreibung](../README.md) · [Spezifikation
 
 ## Was der Entwurf bereits abdeckt
 
-- Die [Spezifikation](spezifikation.md) dokumentiert die Windows-Anmeldung sowie die [erfolgreiche, isolierte SMS-Einwahl einschließlich DNS-Datenverkehr im Tunnel unter Linux Mint 22](einwahltest-2026-12-20.md). Die Desktop-Integration und ein erfolgreicher Ubuntu-Test stehen aus.
-- Das Projekt enthält Quellcode, Tests, Dokumentation und die Konfiguration für GitHub Actions. Der Lizenztext in [LICENSE](../LICENSE) stimmt bytegenau mit der GNU GPL Version 2 auf dem Prüfsystem überein. Es gibt keine mitgelieferten Fremdpakete oder Kundenprofile.
+- Die [Spezifikation](spezifikation.md) und der [Testbericht](einwahltest-2026-12-20.md) dokumentieren die erfolgreiche SMS-Einwahl, den isolierten Tunnel-DNS-Nachweis sowie den realen Desktop-Betrieb der Version `0.2.0` unter Linux Mint 22. Der Test unter Ubuntu 24.04 steht aus.
+- Das Projekt enthält Quellcode, Tests, Dokumentation, DEB- und GPLv2-Quellpaket-Build-Skripte (`scripts/build_deb.py`, `scripts/build_source_bundle.py`) sowie GitHub Actions. Der Lizenztext in [LICENSE](../LICENSE) stimmt bytegenau mit der GNU GPL Version 2 überein. Es gibt keine mitgelieferten Herstellerprogramme oder Kundenprofile.
 - Der Projektname ist eigenständig. Die Anbieternamen beschreiben das Zielprofil und die verwendeten Produkte. Diese Abgrenzung beibehalten, Logos weglassen und keine offizielle Unterstützung behaupten ([§ 23 MarkenG](https://www.gesetze-im-internet.de/markeng/__23.html), [Fortinets Markenhinweise](https://www.fortinet.com/corporate/about-us/contact-us/fortinet-trademark-guidelines)).
 
 ## Was vor der Weitergabe zu klären ist
 
 **1. Rechte an den eigenen Inhalten.** Für eine eigenständige Umsetzung ist wichtig, wie der Code und die Dokumentation entstanden sind. Die Funktion eines Programms ist als solche vom urheberrechtlichen Schutz des Programmcodes ausgenommen. Geschützte Texte, Grafiken und Code dürfen deshalb nicht einfach übernommen werden ([EuGH C-406/10, Rn. 39–46 und 66–70](https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX%3A62010CJ0406)). Bei Entwicklung im Rahmen von Arbeitsaufgaben die Verfügungsrechte prüfen ([§ 69b UrhG](https://www.gesetze-im-internet.de/urhg/__69b.html)).
 
-**2. Geltungsbereich der Lizenz.** Die README sieht `GPL-2.0-or-later` für künftigen Code vor. Die geltende Lizenz für die eigenen Texte und Beispiele ist noch nicht ausdrücklich benannt. Eine einheitliche Lizenz hält den Aufwand klein. Falls alle nötigen Rechte vorliegen, eignet sich folgende Formulierung für die README.
-
-> Der eigene Quellcode, die selbst verfasste Dokumentation und die eigenen Beispiele stehen unter der GNU General Public License, Version 2 oder jeder späteren Version nach Wahl der Nutzer (`GPL-2.0-or-later`). Der Lizenztext steht in der Datei `LICENSE`. Für fremde Inhalte gelten deren jeweilige Lizenzhinweise.
+**2. Geltungsbereich der Lizenz.** In der [README](../README.md) sind der eigene Quellcode, die selbst verfasste Dokumentation und die eigenen Beispiele einheitlich unter `GPL-2.0-or-later` gestellt. Für die statisch im Worker eingebundenen Ubuntu-strongSwan-Bibliotheken gelten die Hinweise in [packaging/copyright](../packaging/copyright); bei einem Binär-DEB-Download gehört das mit `scripts/build_source_bundle.py` erzeugte Quellpaket an denselben Downloadort.
 
 **3. Zugang und Testdaten.** Die Veröffentlichung des Clients und die Nutzung eines konkreten Anschlusses sind getrennte Fragen. Die [Leistungsbeschreibung von envia TEL, Abschnitt 2.2](https://api2.enviatel.de/ProductDocuments/v1/files/UPL1307136#page=6) beschreibt Windows und den optionalen zweiten Faktor. Daraus lässt sich keine Aussage zur Zulässigkeit eines Drittclients für einen bestimmten Vertrag ableiten. Für Tests gelten die Bedingungen des eigenen Zugangs. In Git und öffentlichen Issues nur fiktive Adressen wie `vpn.example.org` und bereinigte Testergebnisse verwenden. Keine echten Profile, Schlüssel, SMS, Mitschnitte oder Rohlogs hochladen.
 
@@ -38,8 +36,9 @@ Die [allgemeine Fortinet-EULA vom September 2026, Ziffer 2](https://www.fortinet
 
 ## Vor der ersten nutzbaren Version
 
-- [ ] Den vollständigen Ablauf vom Login bis zum Zugriff auf einen erlaubten Testdienst unter Ubuntu belegen. Abbruch, falschen Code und sauberes Trennen gemäß Spezifikation prüfen. Mint getrennt ausweisen.
-- [ ] Installation, Deinstallation und Entfernen der gespeicherten Schlüsselbundeinträge erklären. Ein fiktives Beispielprofil ergänzen. Vor einer öffentlichen Freigabe den [Meldeweg für Sicherheitsprobleme](../SECURITY.md) für externe Personen einrichten und testen.
-- [ ] Den tatsächlichen Inhalt der Veröffentlichung auf Lizenzhinweise, vollständige Quellen und versehentlich enthaltene Kunden- oder Testdaten prüfen.
+- [x] Installation, Deinstallation, Entfernen der gespeicherten Schlüsselbundeinträge und ein fiktives Beispielprofil in [installation.md](installation.md) dokumentiert.
+- [ ] Den vollständigen Ablauf einschließlich Trennen, Fehlerszenarien und Deinstallation unter Ubuntu 24.04 belegen (Linux Mint 22 getrennt ausgewiesen).
+- [ ] Vor einer breiten öffentlichen Freigabe den [Meldeweg für Sicherheitsprobleme](../SECURITY.md) auf GitHub (Private Vulnerability Reporting) für externe Personen einrichten und testen.
+- [ ] Vor jedem Release Paket, GPLv2-Quellarchiv (`dist/linux-ipsec-mfa_0.2.0_source.tar.gz`) und Git-Historie auf Lizenzhinweise und versehentlich enthaltene Kunden- oder Testdaten prüfen.
 
 Diese Bestandsaufnahme ersetzt keine rechtliche Einzelfallprüfung. Die konkreten Verträge, die akzeptierten Softwarebedingungen und der künftige Code lagen nicht vor.

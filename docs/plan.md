@@ -8,25 +8,41 @@ Die [Spezifikation](spezifikation.md) beschreibt den Zielzustand. Wir ziehen die
 
 ## 0.1 Alpha – Oberfläche und lokales DEB-Paket
 
-### Profil und Bedienung
+Wir setzen die Alpha in sechs kleinen, einzeln testbaren Segmenten um (je Segment eigener Commit/PR mit grünem Gate).
 
-- [ ] Eine moderne, deutschsprachige Client-Oberfläche mit Python 3, PyGObject, GTK 4 und libadwaita erstellen. Ein aufgeräumtes Karten-Layout mit HeaderBar, prominenter Statusanzeige (Text und Farbe) und klarer Hauptaktion umsetzen. Helles und dunkles Desktop-Design prüfen.
-- [ ] Die Profileinstellungen für Gateway, Benutzername, PSK und Passwort sauber gegliedert oder aufklappbar statt als permanent offenes Rohformular anzeigen. PSK und Passwort verdeckt mit Umschalter zum Ein- und Ausblenden eingeben.
-- [ ] **Speichern**, **Verbinden**, **Abbrechen** und **Trennen** je nach Verbindungszustand aktivieren.
-- [ ] Einen System-Tray-Indikator (StatusNotifierItem über D-Bus, ohne GTK-3-Abhängigkeit im Prozess) für den Verbindungsstatus sowie schnelles Verbinden, Trennen und Einblenden bereitstellen. Falls die Desktop-Umgebung keinen Tray-Watcher anbietet, bleibt das Hauptfenster uneingeschränkt nutzbar.
-- [ ] Gateway und Benutzername lokal speichern. PSK und Passwort über libsecret im Systemschlüsselbund ablegen. Das Testprofil von späteren echten Profilen getrennt halten.
+### Segment 1 – Core und Simulation (`core/`, `vpn/simulation.py`)
+
+- [x] Eine gemeinsame Schnittstelle für Simulation und VPN-Dienst definieren. Sie unterstützt Start, Codeübergabe, Abbruch und Trennen. Statusmeldungen und Codeanforderungen gehören jeweils zu einem konkreten Verbindungsversuch.
+- [x] In der Alpha ausschließlich die Simulation aktivieren und fiktive Testdaten bereitstellen. Keine Gateway-Anfragen senden oder Netzwerkeinstellungen ändern.
+- [x] Genau sechs ASCII-Ziffern einschließlich führender Nullen akzeptieren. Den SMS-Code einmalig übergeben und anschließend verwerfen.
+- [x] Erfolg, abgelehntes Passwort, falschen oder abgelaufenen Code, ausbleibende SMS, Zeitüberschreitung und Abbruch testen. Doppelstarts sperren und verspätete Meldungen beendeter Versuche ignorieren.
+
+### Segment 2 – Profil und Schlüsselbund (`storage/`)
+
+- [ ] Gateway und Benutzername lokal speichern. PSK und Passwort über libsecret (`gir1.2-secret-1`) im Systemschlüsselbund ablegen. Das Testprofil von späteren echten Profilen getrennt halten.
 - [ ] Speichern, Ändern und Laden nach einem Neustart testen. Bei gesperrtem Schlüsselbund oder Schreibfehler eine verständliche Meldung zeigen und das bisherige Profil erhalten.
+- [ ] Nach den Unit-Tests mit injizierbarem SecretStore den echten `gir1.2-secret-1`-Adapter prüfen und den Diff per `security-pruefen` gegenlesen.
 
-### Simulierter Anmeldeablauf
+### Segment 3 – UI-Zustandsmodell und Verdrahtung (`ui/state.py`, Controller)
 
-- [ ] Eine gemeinsame Schnittstelle für Simulation und VPN-Dienst definieren. Sie unterstützt Start, Codeübergabe, Abbruch und Trennen. Statusmeldungen und Codeanforderungen gehören jeweils zu einem konkreten Verbindungsversuch.
-- [ ] In der Alpha ausschließlich die Simulation aktivieren. In jedem Zustand **Simulation – kein VPN-Tunnel** anzeigen (auch im Tray-Status) und fiktive Testdaten bereitstellen. Keine Gateway-Anfragen senden oder Netzwerkeinstellungen ändern.
-- [ ] Nach einer simulierten Codeanforderung den verdeckten SMS-Code-Schritt nahtlos im Hauptfenster (ohne störendes Popup) einblenden und fokussieren. Genau sechs ASCII-Ziffern einschließlich führender Nullen akzeptieren. Den Code einmalig übergeben und anschließend verwerfen.
-- [ ] Erfolg, abgelehntes Passwort, falschen oder abgelaufenen Code, ausbleibende SMS, Zeitüberschreitung und Abbruch testen. Doppelstarts sperren und verspätete Meldungen beendeter Versuche ignorieren.
+- [ ] **Speichern**, **Verbinden**, **Abbrechen** und **Trennen** je nach Verbindungszustand aktivieren. Status mit Text und Farbe abbilden und in jedem Zustand **Simulation – kein VPN-Tunnel** vorgeben.
+- [ ] Ablauf zwischen `core/`, `storage/` und Oberfläche ohne Display vollständig per `pytest` prüfen (einschließlich SMS-Feld-Steuerung, Leeren nach Übergabe/Abbruch und Fehleranzeige).
 
-### Paket und Abnahme
+### Segment 4 – Modernes GTK-4-/libadwaita-Hauptfenster (`ui/window.py`, `ui/app.py`)
 
-- [ ] Ein Build-Skript für `linux-ipsec-mfa_0.1.0~alpha1_all.deb` erstellen. Laufzeitabhängigkeiten (einschließlich `python3-gi`, `gir1.2-gtk-4.0` und `gir1.2-adw-1`) im Paket deklarieren, ein eigenes Symbol und einen Menüeintrag unter **Netzwerk** mitliefern.
+- [ ] Eine moderne, deutschsprachige Client-Oberfläche mit Python 3, PyGObject, GTK 4 und libadwaita erstellen (`gir1.2-gtk-4.0`, `gir1.2-adw-1` lokal installieren). Ein aufgeräumtes Karten-Layout mit HeaderBar, prominenter Statusanzeige (Text und Farbe) und klarer Hauptaktion umsetzen. Helles und dunkles Desktop-Design prüfen.
+- [ ] Die Profileinstellungen für Gateway, Benutzername, PSK und Passwort sauber gegliedert oder aufklappbar statt als permanent offenes Rohformular anzeigen. PSK und Passwort verdeckt mit Umschalter zum Ein- und Ausblenden eingeben.
+- [ ] Nach einer simulierten Codeanforderung den verdeckten SMS-Code-Schritt nahtlos im Hauptfenster (ohne störendes Popup) einblenden und fokussieren.
+- [ ] Oberfläche unter `xvfb-run` und manuell auf dem Desktop prüfen.
+
+### Segment 5 – System-Tray-Indikator (`ui/tray.py`, `ui/tray_dbus.py`)
+
+- [ ] Einen System-Tray-Indikator (StatusNotifierItem und DBusMenu über D-Bus, ohne GTK-3-Abhängigkeit im Prozess) für den Verbindungsstatus sowie schnelles Verbinden, Trennen und Einblenden bereitstellen.
+- [ ] In jedem Zustand **Simulation – kein VPN-Tunnel** auch im Tray-Status ausweisen. Falls die Desktop-Umgebung keinen Tray-Watcher anbietet, bleibt das Hauptfenster uneingeschränkt nutzbar.
+
+### Segment 6 – Paket und Abnahme (`packaging/`, Build-Skript)
+
+- [ ] Ein Build-Skript für `linux-ipsec-mfa_0.1.0~alpha1_all.deb` erstellen. Laufzeitabhängigkeiten (einschließlich `python3-gi`, `gir1.2-gtk-4.0`, `gir1.2-adw-1` und `gir1.2-secret-1`) im Paket deklarieren, ein eigenes Symbol und einen Menüeintrag unter **Netzwerk** mitliefern.
 - [ ] Installation per APT und über den grafischen Paketinstaller auf beiden Zielsystemen testen. Die Anwendung aus dem Menü starten, das gespeicherte Profil laden und die Anwendung wieder deinstallieren. Das Entfernen der Testdaten aus dem Schlüsselbund dokumentieren.
 - [ ] Prüfen, dass Installation, Simulation und Deinstallation bestehende VPN-Verbindungen, strongSwan-Konfiguration, Routen und DNS unverändert lassen.
 

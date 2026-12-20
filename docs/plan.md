@@ -68,5 +68,25 @@ Stand 20. Dezember 2026 (Linux Mint 22, strongSwan `5.9.13-2ubuntu4.24.04.5`): N
 
 - [ ] Die [Abnahmetests](spezifikation.md#abnahmetests) unter Ubuntu 24.04 und Linux Mint 22 durchführen. Ergebnisse und getestete Versionen je System getrennt dokumentieren.
 - [x] Installation, Aktualisierung, Deinstallation, Löschen der Zugangsdaten, fiktives Beispielprofil ([installation.md](installation.md)) und GPLv2-Quellpaket-Bau (`scripts/build_source_bundle.py`) dokumentieren.
-- [ ] Privaten Meldeweg für Sicherheitsprobleme auf GitHub (Private Vulnerability Reporting) aktivieren und testen.
+- [ ] Privaten Meldeweg für Sicherheitsprobleme auf GitHub (Private Vulnerability Reporting) testen (auf GitHub aktiviert und in [SECURITY.md](../SECURITY.md) verlinkt; externer Praxistest steht noch aus).
 - [ ] Die [Prüfliste zur Veröffentlichung](pruefung.md) vollständig abarbeiten und Version 1.0 nach erfolgreicher Abnahme auf beiden Zielsystemen veröffentlichen. Die Kompatibilitätsangabe auf die geprüften Profile und Versionen beschränken.
+
+## Wartung und laufende Pflege
+
+### Ubuntu-Sicherheitsupdates für `strongswan`
+
+Da der native Worker (`linux-ipsec-mfa-worker`) `libstrongswan` und `libcharon` aus Ubuntu Noble statisch einbindet, muss bei jedem Ubuntu-Sicherheitsupdate für `strongswan` ein neues Patch-Release gebaut werden:
+
+1. Neue Paketversion und SHA256-Prüfsummen (`.orig.tar.bz2`, `.debian.tar.xz`, `.dsc`) von `security.ubuntu.com` in `scripts/build_worker.sh`, `scripts/build_source_bundle.py` und `packaging/copyright` aktualisieren.
+2. `./scripts/build_worker.sh` ausführen und prüfen, dass der Patch mit `--fuzz=0` sauber anwendet und die nativen Worker-Tests bestehen.
+3. Version in `linux_ipsec_mfa/__init__.py`, `pyproject.toml`, `scripts/build_deb.py` und `CHANGELOG.md` hochzählen (z. B. `0.2.1`).
+4. Neues DEB (`python3 scripts/build_deb.py`) und korrespondierendes GPLv2-Quellpaket (`python3 scripts/build_source_bundle.py`) bauen, mit der gesamten Prüfkette verifizieren und beide Dateien samt SHA256-Summen gemeinsam als neues GitHub-Release veröffentlichen.
+
+### Kleinigkeiten zum Nachziehen (Code-, CI- und Repo-Hygiene)
+
+- [ ] Produktive Patch-/Header-Dateien (`strongswan.patch`, `sms_peer.h`, `sms_prompt.h`) aus `lab/` sauber in `native/` übernehmen, damit der Produktiv-Build nicht mehr von `lab/` abhängt.
+- [ ] GitHub Actions (`.github/workflows/ci.yml`) um statische Typprüfung (`mypy`) und einen automatischen Worker-Build (`./scripts/build_worker.sh`) erweitern.
+- [ ] Gemischte ASCII-Umlaute (`ae/oe/ue`) in älteren Dateien (`scripts/check_size.py`, `pyproject.toml`) bei Gelegenheit vereinheitlichen.
+- [ ] Bereits gemergten Branch `github-basis` auf GitHub löschen, sodass nur `main` verbleibt.
+- [ ] Optional: Einheitliche `SPDX-FileCopyrightText`-Zeilen und `AUTHORS` ergänzen sowie Git-Tags ab `v1.0.0` signieren (SSH oder GPG).
+- [ ] Nach `1.0` (Roadmap-Issues): `arm64`-DEB und Debian 13 (Issue `#2`), sowie bei konkreter Nachfrage Android-Machbarkeit über strongSwan-Android prüfen (Issue `#3`).

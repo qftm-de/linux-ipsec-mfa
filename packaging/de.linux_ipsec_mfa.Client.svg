@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="shieldBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3584e4"/>
+      <stop offset="100%" stop-color="#1c71d8"/>
+    </linearGradient>
+  </defs>
+  <path d="M64 10 L110 28 V62 C110 92 89 110 64 118 C39 110 18 92 18 62 V28 Z"
+        fill="url(#shieldBg)" stroke="#1a5fb4" stroke-width="4" stroke-linejoin="round"/>
+  <rect x="44" y="58" width="40" height="30" rx="6" fill="#ffffff"/>
+  <path d="M52 58 V47 C52 40.4 57.4 35 64 35 C70.6 35 76 40.4 76 47 V58"
+        fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="64" cy="71" r="4.5" fill="#1c71d8"/>
+  <rect x="62" y="74" width="4" height="8" rx="2" fill="#1c71d8"/>
+</svg>

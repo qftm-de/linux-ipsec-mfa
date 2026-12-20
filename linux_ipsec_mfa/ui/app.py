@@ -66,6 +66,8 @@ class LinuxIpsecMfaApplication(Adw.Application):
         if application_id is None:
             flags |= Gio.ApplicationFlags.NON_UNIQUE
         super().__init__(application_id=application_id, flags=flags)
+        if application_id is not None:
+            GLib.set_prgname(application_id)
         self._connection_factory = connection_factory
         self._profile_store = profile_store if profile_store is not None else ProfileStore()
         self._default_credentials = default_credentials

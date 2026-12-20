@@ -42,7 +42,7 @@ Wir setzen die Alpha in sechs kleinen, einzeln testbaren Segmenten um (je Segmen
 
 ### Segment 6 – Paket und Abnahme (`packaging/`, Build-Skript)
 
-- [ ] Ein Build-Skript für `linux-ipsec-mfa_0.1.0~alpha1_all.deb` erstellen. Laufzeitabhängigkeiten (einschließlich `python3-gi`, `gir1.2-gtk-4.0`, `gir1.2-adw-1` und `gir1.2-secret-1`) im Paket deklarieren, ein eigenes Symbol und einen Menüeintrag unter **Netzwerk** mitliefern.
+- [x] Ein Build-Skript für `linux-ipsec-mfa_0.1.0~alpha1_all.deb` erstellen. Laufzeitabhängigkeiten (einschließlich `python3-gi`, `gir1.2-gtk-4.0`, `gir1.2-adw-1` und `gir1.2-secret-1`) im Paket deklarieren, ein eigenes Symbol und einen Menüeintrag unter **Netzwerk** mitliefern.
 - [ ] Installation per APT und über den grafischen Paketinstaller auf beiden Zielsystemen testen. Die Anwendung aus dem Menü starten, das gespeicherte Profil laden und die Anwendung wieder deinstallieren. Das Entfernen der Testdaten aus dem Schlüsselbund dokumentieren.
 - [ ] Prüfen, dass Installation, Simulation und Deinstallation bestehende VPN-Verbindungen, strongSwan-Konfiguration, Routen und DNS unverändert lassen.
 

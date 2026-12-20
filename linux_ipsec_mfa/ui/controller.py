@@ -1,14 +1,22 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
+from collections import deque
 from collections.abc import Callable
+from datetime import datetime
 from typing import Protocol, runtime_checkable
 
 from linux_ipsec_mfa.core.connection import Connection, Credentials, State
 from linux_ipsec_mfa.core.validation import is_valid_sms_code, validate_credentials
-from linux_ipsec_mfa.storage.secrets import StorageError
-from linux_ipsec_mfa.ui.state import UiState, build_ui_state
+from linux_ipsec_mfa.storage.secrets import KeyringError, StorageError
+from linux_ipsec_mfa.ui.state import UiState, build_ui_state, state_label
 
+MAX_LOG_ENTRIES = 50
 _SMS_FORMAT_ERROR = "Bitte genau sechs Ziffern (0–9) eingeben (führende Nullen bleiben erhalten)."
 _SAVE_BLOCKED_ERROR = "Profil kann während einer aktiven Verbindung nicht gespeichert werden."
+_TERMINAL_FAILURE_STATES = frozenset({State.REJECTED, State.EXPIRED, State.CANCELLED})
+
+
+def _default_timestamp() -> str:
+    return datetime.now().strftime("%H:%M:%S")
 
 
 @runtime_checkable
@@ -30,6 +38,7 @@ class UiController:
         on_state_change: Callable[[UiState], None] | None = None,
         on_clear_sms: Callable[[], None] | None = None,
         on_focus_sms: Callable[[], None] | None = None,
+        now: Callable[[], str] | None = None,
     ) -> None:
         self._connection = connection
         self._store = profile_store
@@ -37,11 +46,13 @@ class UiController:
         self._on_state_change = on_state_change
         self._on_clear_sms = on_clear_sms
         self._on_focus_sms = on_focus_sms
+        self._now = now or _default_timestamp
         self._state = connection.state
         self._sms_visible = connection.state is State.WAITING
         self._sms_submitted = False
         self._error_message: str | None = None
         self._info_message: str | None = None
+        self._log_entries: deque[str] = deque(maxlen=MAX_LOG_ENTRIES)
         self._connection.on_change = self._handle_connection_state
 
     @property
@@ -50,6 +61,7 @@ class UiController:
             self._state,
             error_message=self._error_message,
             info_message=self._info_message,
+            log_entries=tuple(self._log_entries),
         )
 
     def attach(
@@ -64,15 +76,27 @@ class UiController:
         self._on_focus_sms = on_focus_sms
         self._notify()
 
+    def clear_log(self) -> None:
+        self._log_entries.clear()
+        self._notify()
+
     def load_initial_profile(self) -> Credentials | None:
         self._info_message = None
         try:
             loaded = self._store.load()
+        except KeyringError as error:
+            self._error_message = str(error)
+            self._append_log("Profil laden fehlgeschlagen (Schlüsselbund).")
+            self._notify()
+            return None
         except StorageError as error:
             self._error_message = str(error)
+            self._append_log("Profil laden fehlgeschlagen (Profildatei).")
             self._notify()
             return None
         self._error_message = None
+        if loaded is not None:
+            self._append_log("Gespeichertes Profil geladen.")
         self._notify()
         return loaded if loaded is not None else self._default_credentials
 
@@ -84,13 +108,21 @@ class UiController:
             return False
         try:
             self._store.save(credentials)
+        except KeyringError as error:
+            self._info_message = None
+            self._error_message = str(error)
+            self._append_log("Speichern fehlgeschlagen (Schlüsselbund).")
+            self._notify()
+            return False
         except StorageError as error:
             self._info_message = None
             self._error_message = str(error)
+            self._append_log("Speichern fehlgeschlagen (Profildatei).")
             self._notify()
             return False
         self._error_message = None
         self._info_message = "Profil gespeichert."
+        self._append_log("Profil gespeichert.")
         self._notify()
         return True
 
@@ -102,6 +134,7 @@ class UiController:
         except ValueError as error:
             self._info_message = None
             self._error_message = str(error)
+            self._append_log("Verbindung nicht gestartet (ungültige Profildaten).")
             self._notify()
             return False
         normalized = Credentials(
@@ -121,6 +154,7 @@ class UiController:
         if not is_valid_sms_code(code):
             self._info_message = None
             self._error_message = _SMS_FORMAT_ERROR
+            self._append_log("SMS-Code abgelehnt: ungültiges Format.")
             self._notify()
             return False
         self._error_message = None
@@ -149,10 +183,15 @@ class UiController:
         self._connection.disconnect()
 
     def _handle_connection_state(self, new_state: State) -> None:
+        previous_state = self._state
         was_waiting = self._sms_visible
         self._state = new_state
         self._error_message = None
         self._info_message = None
+        if new_state in _TERMINAL_FAILURE_STATES:
+            self._append_log(f"{state_label(new_state)} (Schritt: {state_label(previous_state)})")
+        else:
+            self._append_log(state_label(new_state))
         if new_state is State.WAITING:
             self._sms_visible = True
             self._sms_submitted = False
@@ -168,6 +207,9 @@ class UiController:
             and self._on_focus_sms is not None
         ):
             self._on_focus_sms()
+
+    def _append_log(self, message: str) -> None:
+        self._log_entries.append(f"{self._now()} {message}")
 
     def _clear_sms(self) -> None:
         self._sms_visible = False

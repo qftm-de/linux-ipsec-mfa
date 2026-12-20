@@ -5,6 +5,7 @@ import gi
 
 from linux_ipsec_mfa.core.connection import Credentials
 from linux_ipsec_mfa.ui.controller import UiController
+from linux_ipsec_mfa.ui.log_section import LogSection
 from linux_ipsec_mfa.ui.profile_section import ProfileSection
 from linux_ipsec_mfa.ui.state import SIMULATION_NOTICE, StatusTone, UiState
 from linux_ipsec_mfa.ui.style import install_css
@@ -50,6 +51,29 @@ def _apply_feedback(
         label.set_visible(False)
 
 
+def _build_sms_section(
+    on_submit: Callable[[], None],
+) -> tuple[Gtk.Revealer, Adw.PasswordEntryRow, Gtk.Button]:
+    group = Adw.PreferencesGroup(title="SMS-Bestätigung")
+    sms_entry = Adw.PasswordEntryRow(title="SMS-Code (6 Ziffern)")
+    sms_entry.connect("entry-activated", lambda _: on_submit())
+    group.add(sms_entry)
+
+    submit_row = Adw.ActionRow(title="Einmalcode prüfen")
+    submit_button = _pill_button("Code bestätigen", "suggested-action")
+    submit_button.set_valign(Gtk.Align.CENTER)
+    submit_button.connect("clicked", lambda _: on_submit())
+    submit_row.add_suffix(submit_button)
+    group.add(submit_row)
+
+    revealer = Gtk.Revealer(
+        transition_type=Gtk.RevealerTransitionType.SLIDE_DOWN,
+        reveal_child=False,
+        child=group,
+    )
+    return revealer, sms_entry, submit_button
+
+
 class MainWindow(Adw.ApplicationWindow):
     """Hauptfenster des Clients mit Karten-Layout, SMS-Schritt und Profilbereich."""
 
@@ -72,6 +96,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._on_state_applied = on_state_applied
         self._closed = False
         self._profile = ProfileSection(on_save=self._on_save)
+        self._log = LogSection(on_clear=self._controller.clear_log)
         self._build_layout()
         self.connect("close-request", self._on_close_request)
         self._controller.attach(
@@ -104,6 +129,17 @@ class MainWindow(Adw.ApplicationWindow):
     def save_button(self) -> Gtk.Button:
         return self._profile.save_button
 
+    @property
+    def log_expander(self) -> Adw.ExpanderRow:
+        return self._log.expander
+
+    @property
+    def clear_log_button(self) -> Gtk.Button:
+        return self._log.clear_button
+
+    def get_log_text(self) -> str:
+        return self._log.get_text()
+
     def load_initial_profile(self) -> None:
         loaded = self._controller.load_initial_profile()
         if loaded is not None:
@@ -130,6 +166,7 @@ class MainWindow(Adw.ApplicationWindow):
         self.sms_entry.set_sensitive(ui.can_submit_sms)
         self.submit_sms_button.set_sensitive(ui.can_submit_sms)
         _apply_feedback(self.feedback_label, ui.error_message, ui.info_message)
+        self._log.set_entries(ui.log_entries)
         if self._on_state_applied is not None:
             self._on_state_applied(ui)
 
@@ -145,8 +182,12 @@ class MainWindow(Adw.ApplicationWindow):
         content.set_margin_start(18)
         content.set_margin_end(18)
         content.append(self._build_status_card())
-        content.append(self._build_sms_section())
+        self.sms_revealer, self.sms_entry, self.submit_sms_button = _build_sms_section(
+            self._on_submit_sms
+        )
+        content.append(self.sms_revealer)
         content.append(self._profile.group)
+        content.append(self._log.group)
 
         clamp = Adw.Clamp(maximum_size=500, child=content)
         scroller = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, child=clamp)
@@ -191,26 +232,6 @@ class MainWindow(Adw.ApplicationWindow):
         for widget in (top_row, self.detail_label, self.feedback_label, actions):
             self.status_card.append(widget)
         return self.status_card
-
-    def _build_sms_section(self) -> Gtk.Revealer:
-        group = Adw.PreferencesGroup(title="SMS-Bestätigung")
-        self.sms_entry = Adw.PasswordEntryRow(title="SMS-Code (6 Ziffern)")
-        self.sms_entry.connect("entry-activated", lambda _: self._on_submit_sms())
-        group.add(self.sms_entry)
-
-        submit_row = Adw.ActionRow(title="Einmalcode prüfen")
-        self.submit_sms_button = _pill_button("Code bestätigen", "suggested-action")
-        self.submit_sms_button.set_valign(Gtk.Align.CENTER)
-        self.submit_sms_button.connect("clicked", lambda _: self._on_submit_sms())
-        submit_row.add_suffix(self.submit_sms_button)
-        group.add(submit_row)
-
-        self.sms_revealer = Gtk.Revealer(
-            transition_type=Gtk.RevealerTransitionType.SLIDE_DOWN,
-            reveal_child=False,
-            child=group,
-        )
-        return self.sms_revealer
 
     def _on_close_request(self, _window: Gtk.Window) -> bool:
         if not self._closed:

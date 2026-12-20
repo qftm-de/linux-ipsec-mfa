@@ -352,3 +352,38 @@ def test_cli_help_exits_cleanly() -> None:
     )
     assert result.returncode == 0
     assert "Usage" in result.stdout or "Aufruf" in result.stdout or "help" in result.stdout.lower()
+
+
+def test_window_minilog_displays_steps_and_clears_on_click(tmp_path: Path) -> None:
+    _, _, glib = _require_gtk()
+    window, _, clock, _, _ = _create_window(tmp_path)
+    try:
+        assert not window.log_expander.get_expanded()
+        assert not window.log_expander.get_use_markup()
+        assert not window.clear_log_button.get_sensitive()
+
+        window.log_expander.set_expanded(True)
+        window.connect_button.emit("clicked")
+        clock.deliver()
+        window.sms_entry.set_text(TEST_CODE)
+        window.submit_sms_button.emit("clicked")
+        clock.deliver()
+        _pump_events(glib)
+
+        text = window.get_log_text()
+        assert "Anmeldung läuft" in text
+        assert "Warte auf SMS-Code" in text
+        assert "Code wird geprüft" in text
+        assert "Verbunden" in text
+        assert TEST_CODE not in text
+        assert window.clear_log_button.get_sensitive()
+        assert "Verbunden" in window.log_expander.get_subtitle()
+
+        window.clear_log_button.emit("clicked")
+        _pump_events(glib)
+        assert window.get_log_text() == ""
+        assert not window.clear_log_button.get_sensitive()
+        assert window.log_expander.get_subtitle() == "Noch keine Einträge"
+    finally:
+        window.close()
+        _pump_events(glib)

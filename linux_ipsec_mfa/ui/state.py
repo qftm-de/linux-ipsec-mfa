@@ -31,6 +31,7 @@ class UiState:
     can_submit_sms: bool
     error_message: str | None = None
     info_message: str | None = None
+    log_entries: tuple[str, ...] = ()
 
 
 _STATE_PRESENTATION: dict[State, tuple[str, str, StatusTone]] = {
@@ -80,11 +81,16 @@ _EDITABLE_STATES = frozenset({State.IDLE, State.REJECTED, State.EXPIRED, State.C
 _ACTIVE_STATES = frozenset({State.SIGNING_IN, State.WAITING, State.VERIFYING})
 
 
+def state_label(state: State) -> str:
+    return _STATE_PRESENTATION[state][0]
+
+
 def build_ui_state(
     state: State,
     *,
     error_message: str | None = None,
     info_message: str | None = None,
+    log_entries: tuple[str, ...] = (),
 ) -> UiState:
     status_text, detail_text, tone = _STATE_PRESENTATION[state]
     editable = state in _EDITABLE_STATES
@@ -104,4 +110,5 @@ def build_ui_state(
         can_submit_sms=waiting,
         error_message=error_message,
         info_message=info_message,
+        log_entries=log_entries,
     )

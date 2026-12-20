@@ -407,3 +407,82 @@ def test_profile_write_error_reports_error_and_keeps_existing_profile(
     assert controller.ui_state.error_message is not None
     assert "gespeichert" in controller.ui_state.error_message
     assert controller.load_initial_profile() == TEST_CREDENTIALS
+
+
+def test_minilog_tracks_steps_failure_phase_and_never_leaks_secrets(tmp_path: Path) -> None:
+    controller, clock, _, _ = _make_harness(tmp_path)
+    secret_creds = replace(
+        TEST_CREDENTIALS,
+        psk="ultra-geheimer-psk-99",
+        password="falsches-geheim-passwort",
+    )
+    assert controller.connect(secret_creds)
+    clock.deliver()
+    entries = controller.ui_state.log_entries
+    assert entries[-2].endswith(" Anmeldung läuft")
+    assert entries[-1].endswith(" Anmeldung abgelehnt (Schritt: Anmeldung läuft)")
+
+    assert controller.connect(TEST_CREDENTIALS)
+    clock.deliver()
+    assert controller.submit_sms_code("654321")
+    clock.deliver()
+    entries = controller.ui_state.log_entries
+    assert entries[-3].endswith(" Warte auf SMS-Code")
+    assert entries[-2].endswith(" Code wird geprüft")
+    assert entries[-1].endswith(" Anmeldung abgelehnt (Schritt: Code wird geprüft)")
+
+    joined = "\n".join(entries)
+    for secret in (
+        "ultra-geheimer-psk-99",
+        "falsches-geheim-passwort",
+        TEST_CREDENTIALS.psk,
+        TEST_CREDENTIALS.password,
+        "654321",
+    ):
+        assert secret not in joined
+
+
+def test_minilog_uses_fixed_messages_on_storage_errors() -> None:
+    class _LeakyRepo:
+        def load(self) -> Credentials | None:
+            raise KeyringError("Fehler mit leak-psk-load")
+
+        def save(self, credentials: Credentials) -> None:
+            raise KeyringError("Fehler mit leak-pw-save")
+
+    controller = UiController(
+        connection=Simulation(_Clock().schedule),
+        profile_store=_LeakyRepo(),
+        now=lambda: "06:00:00",
+    )
+    assert controller.load_initial_profile() is None
+    assert not controller.save_profile(TEST_CREDENTIALS)
+    joined = "\n".join(controller.ui_state.log_entries)
+    assert "leak-psk-load" not in joined
+    assert "leak-pw-save" not in joined
+    assert "Schlüsselbund" in joined
+
+
+def test_minilog_is_bounded_evicts_oldest_and_can_be_cleared(tmp_path: Path) -> None:
+    counter = 0
+
+    def next_ts() -> str:
+        nonlocal counter
+        counter += 1
+        return f"00:00:{counter:02d}"
+
+    controller = UiController(
+        connection=Simulation(_Clock().schedule),
+        profile_store=ProfileStore(config_dir=tmp_path, secret_store=_FakeSecretStore()),
+        now=next_ts,
+    )
+    bad = replace(TEST_CREDENTIALS, gateway="https://ungueltig.example.org/x")
+    for _ in range(65):
+        controller.connect(bad)
+
+    entries = controller.ui_state.log_entries
+    assert len(entries) == 50
+    assert entries[0].startswith("00:00:16 ")
+    assert entries[-1].startswith("00:00:65 ")
+    controller.clear_log()
+    assert controller.ui_state.log_entries == ()

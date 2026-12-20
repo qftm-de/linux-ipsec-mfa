@@ -1,13 +1,14 @@
 # Sicherheitslücken melden
 
-Bitte melde Sicherheitslücken direkt und vertraulich an die Projektleitung
-(`qftm-de`). Verwende dafür den privaten Kontaktweg, über den du Zugang zum
-Repository erhalten hast.
+Bitte melde Sicherheitslücken vertraulich über das aktivierte
+[GitHub Private Vulnerability Reporting](https://github.com/qftm-de/linux-ipsec-mfa/security/advisories/new).
+Der Bericht ist ausschließlich für dich und die Projektleitung (`qftm-de`)
+sichtbar.
 
-Falls dir dieser Kontaktweg fehlt, nutze das Formular
-[Vertraulichen Kontakt anfragen](https://github.com/qftm-de/linux-ipsec-mfa/issues/new?template=contact.yml).
-Andere Projektbeteiligte können die Anfrage sehen. Warte mit allen Einzelheiten,
-bis du mit der Projektleitung einen privaten Kanal vereinbart hast.
+Falls dieser Weg ausnahmsweise nicht nutzbar ist, kannst du über das Formular
+[Vertraulichen Kontakt anfragen](https://github.com/qftm-de/linux-ipsec-mfa/issues/new?template=contact.yml)
+um einen privaten Kanal bitten. Dieses Issue ist öffentlich sichtbar. Warte mit
+allen Einzelheiten, bis ein privater Kanal vereinbart wurde.
 
 ## Was die vertrauliche Meldung enthalten sollte
 

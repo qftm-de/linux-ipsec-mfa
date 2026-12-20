@@ -1,0 +1,236 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+from collections.abc import Callable
+
+import gi
+
+from linux_ipsec_mfa.core.connection import Credentials
+from linux_ipsec_mfa.ui.controller import UiController
+from linux_ipsec_mfa.ui.profile_section import ProfileSection
+from linux_ipsec_mfa.ui.state import SIMULATION_NOTICE, StatusTone, UiState
+from linux_ipsec_mfa.ui.style import install_css
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gtk  # noqa: E402
+
+_TONE_CLASSES = tuple(f"status-{tone.value}" for tone in StatusTone)
+
+
+def _pill_button(label: str, *css_classes: str) -> Gtk.Button:
+    button = Gtk.Button(label=label)
+    button.add_css_class("pill")
+    for name in css_classes:
+        button.add_css_class(name)
+    return button
+
+
+def _mask_password_row(row: Adw.PasswordEntryRow) -> None:
+    delegate = row.get_delegate()
+    if isinstance(delegate, Gtk.Text):
+        delegate.set_visibility(False)
+
+
+def _apply_feedback(
+    label: Gtk.Label,
+    error_message: str | None,
+    info_message: str | None,
+) -> None:
+    label.remove_css_class("error")
+    label.remove_css_class("success")
+    if error_message:
+        label.set_label(error_message)
+        label.add_css_class("error")
+        label.set_visible(True)
+    elif info_message:
+        label.set_label(info_message)
+        label.add_css_class("success")
+        label.set_visible(True)
+    else:
+        label.set_label("")
+        label.set_visible(False)
+
+
+class MainWindow(Adw.ApplicationWindow):
+    """Hauptfenster des Clients mit Karten-Layout, SMS-Schritt und Profilbereich."""
+
+    def __init__(
+        self,
+        controller: UiController,
+        application: Adw.Application | None = None,
+        on_close: Callable[[], None] | None = None,
+    ) -> None:
+        super().__init__(
+            application=application,
+            title="linux-ipsec-mfa",
+            default_width=480,
+            default_height=620,
+        )
+        install_css(self.get_display())
+        self._controller = controller
+        self._on_close = on_close
+        self._closed = False
+        self._profile = ProfileSection(on_save=self._on_save)
+        self._build_layout()
+        self.connect("close-request", self._on_close_request)
+        self._controller.attach(
+            on_state_change=self.apply_ui_state,
+            on_clear_sms=self._clear_sms_entry,
+            on_focus_sms=self._focus_sms_entry,
+        )
+
+    @property
+    def profile_expander(self) -> Adw.ExpanderRow:
+        return self._profile.expander
+
+    @property
+    def gateway_entry(self) -> Adw.EntryRow:
+        return self._profile.gateway_entry
+
+    @property
+    def username_entry(self) -> Adw.EntryRow:
+        return self._profile.username_entry
+
+    @property
+    def psk_entry(self) -> Adw.PasswordEntryRow:
+        return self._profile.psk_entry
+
+    @property
+    def password_entry(self) -> Adw.PasswordEntryRow:
+        return self._profile.password_entry
+
+    @property
+    def save_button(self) -> Gtk.Button:
+        return self._profile.save_button
+
+    def load_initial_profile(self) -> None:
+        loaded = self._controller.load_initial_profile()
+        if loaded is not None:
+            self._profile.set_credentials(loaded)
+
+    def get_credentials(self) -> Credentials:
+        return self._profile.get_credentials()
+
+    def apply_ui_state(self, ui: UiState) -> None:
+        self.simulation_banner.set_title(ui.simulation_notice)
+        self.simulation_banner.set_revealed(True)
+        self.status_label.set_label(ui.status_text)
+        self.detail_label.set_label(ui.detail_text)
+        for css_class in _TONE_CLASSES:
+            self.status_card.remove_css_class(css_class)
+        self.status_card.add_css_class(f"status-{ui.tone.value}")
+
+        self.connect_button.set_sensitive(ui.can_connect)
+        self.cancel_button.set_sensitive(ui.can_cancel)
+        self.disconnect_button.set_sensitive(ui.can_disconnect)
+        self._profile.set_editable(ui.can_edit_profile, ui.can_save)
+
+        self.sms_revealer.set_reveal_child(ui.show_sms_prompt)
+        self.sms_entry.set_sensitive(ui.can_submit_sms)
+        self.submit_sms_button.set_sensitive(ui.can_submit_sms)
+        _apply_feedback(self.feedback_label, ui.error_message, ui.info_message)
+
+    def _build_layout(self) -> None:
+        header = Adw.HeaderBar()
+        header.set_title_widget(Adw.WindowTitle(title="linux-ipsec-mfa", subtitle="IPsec-IKEv2"))
+        self.simulation_banner = Adw.Banner(title=SIMULATION_NOTICE)
+        self.simulation_banner.set_revealed(True)
+
+        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
+        content.set_margin_top(18)
+        content.set_margin_bottom(24)
+        content.set_margin_start(18)
+        content.set_margin_end(18)
+        content.append(self._build_status_card())
+        content.append(self._build_sms_section())
+        content.append(self._profile.group)
+
+        clamp = Adw.Clamp(maximum_size=500, child=content)
+        scroller = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, child=clamp)
+        scroller.set_vexpand(True)
+
+        toolbar_view = Adw.ToolbarView()
+        toolbar_view.add_top_bar(header)
+        toolbar_view.add_top_bar(self.simulation_banner)
+        toolbar_view.set_content(scroller)
+        self.set_content(toolbar_view)
+
+    def _build_status_card(self) -> Gtk.Box:
+        self.status_card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        self.status_card.add_css_class("card")
+        self.status_card.add_css_class("status-card")
+
+        top_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+        dot = Gtk.Box()
+        dot.add_css_class("status-dot")
+        dot.set_valign(Gtk.Align.CENTER)
+        self.status_label = Gtk.Label(xalign=0, hexpand=True)
+        self.status_label.add_css_class("title-2")
+        top_row.append(dot)
+        top_row.append(self.status_label)
+
+        self.detail_label = Gtk.Label(xalign=0, wrap=True)
+        self.detail_label.add_css_class("dim-label")
+        self.feedback_label = Gtk.Label(xalign=0, wrap=True, visible=False)
+        self.feedback_label.add_css_class("feedback-label")
+
+        actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        actions.set_margin_top(4)
+        self.connect_button = _pill_button("Verbinden", "suggested-action")
+        self.cancel_button = _pill_button("Abbrechen")
+        self.disconnect_button = _pill_button("Trennen", "destructive-action")
+        self.connect_button.connect("clicked", lambda _: self._on_connect())
+        self.cancel_button.connect("clicked", lambda _: self._controller.cancel())
+        self.disconnect_button.connect("clicked", lambda _: self._controller.disconnect())
+        for button in (self.connect_button, self.cancel_button, self.disconnect_button):
+            actions.append(button)
+
+        for widget in (top_row, self.detail_label, self.feedback_label, actions):
+            self.status_card.append(widget)
+        return self.status_card
+
+    def _build_sms_section(self) -> Gtk.Revealer:
+        group = Adw.PreferencesGroup(title="SMS-Bestätigung")
+        self.sms_entry = Adw.PasswordEntryRow(title="SMS-Code (6 Ziffern)")
+        self.sms_entry.connect("entry-activated", lambda _: self._on_submit_sms())
+        group.add(self.sms_entry)
+
+        submit_row = Adw.ActionRow(title="Einmalcode prüfen")
+        self.submit_sms_button = _pill_button("Code bestätigen", "suggested-action")
+        self.submit_sms_button.set_valign(Gtk.Align.CENTER)
+        self.submit_sms_button.connect("clicked", lambda _: self._on_submit_sms())
+        submit_row.add_suffix(self.submit_sms_button)
+        group.add(submit_row)
+
+        self.sms_revealer = Gtk.Revealer(
+            transition_type=Gtk.RevealerTransitionType.SLIDE_DOWN,
+            reveal_child=False,
+            child=group,
+        )
+        return self.sms_revealer
+
+    def _on_close_request(self, _window: Gtk.Window) -> bool:
+        if not self._closed:
+            self._closed = True
+            self._clear_sms_entry()
+            self._controller.attach()
+            self._controller.cancel()
+            if self._on_close is not None:
+                self._on_close()
+        return False
+
+    def _on_save(self) -> None:
+        self._controller.save_profile(self.get_credentials())
+
+    def _on_connect(self) -> None:
+        self._controller.connect(self.get_credentials())
+
+    def _on_submit_sms(self) -> None:
+        self._controller.submit_sms_code(self.sms_entry.get_text())
+
+    def _clear_sms_entry(self) -> None:
+        self.sms_entry.set_text("")
+        _mask_password_row(self.sms_entry)
+
+    def _focus_sms_entry(self) -> None:
+        _mask_password_row(self.sms_entry)
+        self.sms_entry.grab_focus()

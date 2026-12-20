@@ -52,6 +52,18 @@ class UiController:
             info_message=self._info_message,
         )
 
+    def attach(
+        self,
+        *,
+        on_state_change: Callable[[UiState], None] | None = None,
+        on_clear_sms: Callable[[], None] | None = None,
+        on_focus_sms: Callable[[], None] | None = None,
+    ) -> None:
+        self._on_state_change = on_state_change
+        self._on_clear_sms = on_clear_sms
+        self._on_focus_sms = on_focus_sms
+        self._notify()
+
     def load_initial_profile(self) -> Credentials | None:
         self._info_message = None
         try:

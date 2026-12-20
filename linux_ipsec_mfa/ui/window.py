@@ -3,6 +3,7 @@ from collections.abc import Callable
 
 import gi
 
+from linux_ipsec_mfa import __version__
 from linux_ipsec_mfa.core.connection import Credentials
 from linux_ipsec_mfa.ui.controller import UiController
 from linux_ipsec_mfa.ui.log_section import LogSection
@@ -222,7 +223,10 @@ class MainWindow(Adw.ApplicationWindow):
 
     def _build_layout(self) -> None:
         header = Adw.HeaderBar()
-        header.set_title_widget(Adw.WindowTitle(title="linux-ipsec-mfa", subtitle="IPsec-IKEv2"))
+        self.header_title = Adw.WindowTitle(
+            title="linux-ipsec-mfa", subtitle=f"IPsec-IKEv2 · Version {__version__}"
+        )
+        header.set_title_widget(self.header_title)
         self.simulation_banner = Adw.Banner(title=SIMULATION_NOTICE)
         self.simulation_banner.set_revealed(True)
 

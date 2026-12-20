@@ -164,8 +164,7 @@ class XfrmNetworkManager:
             raise RuntimeError("Eine bestehende lokale Route hat Vorrang vor dem VPN-DNS-Server.")
 
         try:
-            if self._needs_gateway_pin(clean_gw, routes, full_tunnel):
-                self._pin_gateway_route(clean_gw, live_routes)
+            self._pin_gateway_route(clean_gw, routes, live_routes)
             ifindex = self._create_interface_and_routes(lease.vip, routes)
             if dns_plan.servers:
                 self._dns.configure(
@@ -213,16 +212,23 @@ class XfrmNetworkManager:
         proc = self._run([_IP, "-batch", "-"], input=f"link del dev {self._iface}\n")
         return proc.returncode == 0 and self._inspect_iface()[0] == "absent"
 
-    def _needs_gateway_pin(
-        self, gateway_ip: str, routes: tuple[str, ...], full_tunnel: bool
-    ) -> bool:
-        if full_tunnel:
-            return True
+    def _pin_gateway_route(
+        self, gateway_ip: str, routes: tuple[str, ...], live_routes: list[object]
+    ) -> None:
         gw_addr = ipaddress.IPv4Address(gateway_ip)
-        return any(gw_addr in ipaddress.IPv4Network(cidr, strict=True) for cidr in routes)
-
-    def _pin_gateway_route(self, gateway_ip: str, live_routes: list[object]) -> None:
-        dev, next_hop = match_host_route(live_routes, gateway_ip, self._iface)
+        tunnel_prefix = max(
+            (
+                ipaddress.IPv4Network(cidr, strict=True).prefixlen
+                for cidr in routes
+                if gw_addr in ipaddress.IPv4Network(cidr, strict=True)
+            ),
+            default=-1,
+        )
+        if tunnel_prefix < 0:
+            return
+        prefixlen, dev, next_hop = match_host_route(live_routes, gateway_ip, self._iface)
+        if prefixlen > tunnel_prefix:
+            return
         via = f" via {next_hop}" if next_hop else ""
         spec = f"{gateway_ip}/32{via} dev {dev} proto {self._proto}"
         self._must_run([_IP, "-4", "-batch", "-"], input=f"route add {spec}\n")

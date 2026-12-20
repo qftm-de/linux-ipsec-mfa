@@ -149,7 +149,7 @@ _DEV_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,14}$")
 
 def match_host_route(
     routes: list[object], target_ip: str, forbidden_dev: str
-) -> tuple[str, str | None]:
+) -> tuple[int, str, str | None]:
     target = ipaddress.IPv4Address(target_ip)
     best: tuple[int, int, str, str | None] | None = None
     for entry in routes:
@@ -179,7 +179,7 @@ def match_host_route(
             best = (rank[0], rank[1], dev, next_hop)
     if best is None:
         raise RuntimeError("Keine gültige Ausgangsroute zum VPN-Gateway gefunden.")
-    return best[2], best[3]
+    return best[0], best[2], best[3]
 
 
 def find_dns_shadowing_route(

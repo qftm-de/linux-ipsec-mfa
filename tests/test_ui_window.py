@@ -97,6 +97,28 @@ def test_css_defines_every_status_tone() -> None:
         assert f".status-{tone.value}" in css
 
 
+def test_css_uses_primary_secondary_and_accent_palette_without_brand_name() -> None:
+    css = build_css().lower()
+    assert "@define-color accent_bg_color #20365d;" in css
+    assert "@define-color accent_fg_color #ffffff;" in css
+    for color in ("#354c73", "#78d0ff", "#bce7ff", "#e6f7ff", "#ffa187", "#a8101e"):
+        assert color in css
+    assert "envia" not in css
+
+
+def test_window_shows_software_version(tmp_path: Path) -> None:
+    from linux_ipsec_mfa import __version__
+
+    _, _, glib = _require_gtk()
+    window, _, _, _, _ = _create_window(tmp_path)
+    try:
+        _pump_events(glib)
+        assert __version__ in window.header_title.get_subtitle()
+    finally:
+        window.close()
+        _pump_events(glib)
+
+
 def test_window_initial_layout_simulation_banner_and_masked_inputs(tmp_path: Path) -> None:
     _, adw, glib = _require_gtk()
     window, _, _, _, _ = _create_window(tmp_path)

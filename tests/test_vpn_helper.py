@@ -116,6 +116,33 @@ def test_xfrm_netconfig_uses_batch_stdin_route_add_and_dbus_dns(tmp_path: Path):
     dns.revert.assert_called_once_with(9)
 
 
+def test_xfrm_netconfig_reuses_existing_gateway_host_route_without_owning_it(
+    tmp_path: Path,
+) -> None:
+    state: dict[str, object] = {"iface": False}
+    base_runner, calls = _make_ip_runner(state)
+    live_routes = [
+        {"dst": "default", "gateway": "198.51.100.1", "dev": "enp3s0"},
+        {"dst": "192.0.2.1", "gateway": "198.51.100.1", "dev": "enp3s0"},
+    ]
+
+    def runner(argv, *, input=None, **_kwargs):
+        if argv == ["/usr/sbin/ip", "-4", "-j", "route", "show"]:
+            calls.append((list(argv), None))
+            return subprocess.CompletedProcess(argv, 0, stdout=json.dumps(live_routes), stderr="")
+        return base_runner(argv, input=input)
+
+    mgr = XfrmNetworkManager(runner=runner, dns=Mock(), state_path=tmp_path / "active.json")
+    lease = TunnelLease("198.51.100.10", ("0.0.0.0/0",), ())
+    summary = mgr.apply("192.0.2.1", lease, (), (), ())
+    assert summary.full_tunnel
+    batch_inputs = "\n".join(stdin for _argv, stdin in calls if stdin)
+    assert "192.0.2.1/32" not in batch_inputs
+    assert "route add 0.0.0.0/1 dev xfrm-lipmfa0 src 198.51.100.10" in batch_inputs
+    assert mgr.cleanup() is True
+    assert all("192.0.2.1/32" not in (stdin or "") for _argv, stdin in calls)
+
+
 def test_xfrm_netconfig_refuses_foreign_iface_and_rolls_back_own_on_error(tmp_path: Path):
     foreign_state: dict[str, object] = {"iface": True, "kind": "xfrm", "if_id": "0x11111111"}
     runner, _calls = _make_ip_runner(foreign_state)

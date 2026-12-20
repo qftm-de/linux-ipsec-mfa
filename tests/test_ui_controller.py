@@ -442,6 +442,45 @@ def test_minilog_tracks_steps_failure_phase_and_never_leaks_secrets(tmp_path: Pa
         assert secret not in joined
 
 
+def test_minilog_deduplicates_unchanged_states_and_logs_failure_detail(tmp_path: Path) -> None:
+    class _Connection:
+        def __init__(self) -> None:
+            self.state = State.IDLE
+            self.on_change: Callable[[State], None] | None = None
+            self.detail_text = ""
+
+        def start(self, credentials: Credentials | None = None) -> None:
+            self._emit(State.SIGNING_IN, "Schritt 1")
+            self._emit(State.SIGNING_IN, "Schritt 2")
+            self._emit(State.REJECTED, "Netzwerkbefehl fehlgeschlagen.")
+
+        def _emit(self, state: State, detail: str) -> None:
+            self.state = state
+            self.detail_text = detail
+            if self.on_change is not None:
+                self.on_change(state)
+
+        def submit_code(self, code: str) -> bool:
+            return False
+
+        def cancel(self) -> None:
+            pass
+
+        def disconnect(self) -> None:
+            pass
+
+    controller = UiController(
+        connection=_Connection(),
+        profile_store=ProfileStore(config_dir=tmp_path, secret_store=_FakeSecretStore()),
+        now=lambda: "09:00:00",
+    )
+    assert controller.connect(TEST_CREDENTIALS)
+    assert controller.ui_state.log_entries == (
+        "09:00:00 Anmeldung läuft",
+        "09:00:00 Anmeldung abgelehnt (Schritt: Anmeldung läuft): Netzwerkbefehl fehlgeschlagen.",
+    )
+
+
 def test_minilog_uses_fixed_messages_on_storage_errors() -> None:
     class _LeakyRepo:
         def load(self) -> Credentials | None:

@@ -187,10 +187,15 @@ class UiController:
         self._state = new_state
         self._error_message = None
         self._info_message = None
-        if new_state in _TERMINAL_FAILURE_STATES:
-            self._append_log(f"{state_label(new_state)} (Schritt: {state_label(previous_state)})")
-        else:
-            self._append_log(state_label(new_state))
+        if new_state is not previous_state:
+            if new_state in _TERMINAL_FAILURE_STATES:
+                detail = getattr(self._connection, "detail_text", None)
+                suffix = f": {detail}" if isinstance(detail, str) and detail else ""
+                self._append_log(
+                    f"{state_label(new_state)} (Schritt: {state_label(previous_state)}){suffix}"
+                )
+            else:
+                self._append_log(state_label(new_state))
         if new_state is State.WAITING:
             self._sms_visible = True
             self._sms_submitted = False

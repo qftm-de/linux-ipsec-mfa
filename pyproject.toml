@@ -1,6 +1,6 @@
 [project]
 name = "linux-ipsec-mfa"
-version = "0.1.0a1"
+version = "0.2.0"
 description = "Unabhaengiger Linux-Client fuer die IPsec-IKEv2-Einwahl mit SMS-Code"
 readme = "README.md"
 requires-python = ">=3.12"

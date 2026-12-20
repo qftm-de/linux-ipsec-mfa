@@ -19,9 +19,9 @@ Wir setzen die Alpha in sechs kleinen, einzeln testbaren Segmenten um (je Segmen
 
 ### Segment 2 – Profil und Schlüsselbund (`storage/`)
 
-- [ ] Gateway und Benutzername lokal speichern. PSK und Passwort über libsecret (`gir1.2-secret-1`) im Systemschlüsselbund ablegen. Das Testprofil von späteren echten Profilen getrennt halten.
-- [ ] Speichern, Ändern und Laden nach einem Neustart testen. Bei gesperrtem Schlüsselbund oder Schreibfehler eine verständliche Meldung zeigen und das bisherige Profil erhalten.
-- [ ] Nach den Unit-Tests mit injizierbarem SecretStore den echten `gir1.2-secret-1`-Adapter prüfen und den Diff per `security-pruefen` gegenlesen.
+- [x] Gateway und Benutzername lokal speichern. PSK und Passwort über libsecret (`gir1.2-secret-1`) im Systemschlüsselbund ablegen. Das Testprofil von späteren echten Profilen getrennt halten.
+- [x] Speichern, Ändern und Laden nach einem Neustart testen. Bei gesperrtem Schlüsselbund oder Schreibfehler eine verständliche Meldung zeigen und das bisherige Profil erhalten.
+- [x] Nach den Unit-Tests mit injizierbarem SecretStore den echten `gir1.2-secret-1`-Adapter prüfen und den Diff per `security-pruefen` gegenlesen.
 
 ### Segment 3 – UI-Zustandsmodell und Verdrahtung (`ui/state.py`, Controller)
 

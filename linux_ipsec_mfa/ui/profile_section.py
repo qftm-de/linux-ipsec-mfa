@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
+import re
 from collections.abc import Callable
 
 import gi
@@ -10,8 +11,15 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gtk  # noqa: E402
 
 
+def _raw_csv_items(text: str) -> tuple[str, ...]:
+    stripped = text.strip()
+    if not stripped:
+        return ()
+    return tuple(part.strip() for part in re.split(r"[\s,]+", stripped))
+
+
 class ProfileSection:
-    """Aufklappbarer Profilbereich für Gateway, Benutzername, PSK und Passwort."""
+    """Aufklappbarer Profilbereich für Zugangsdaten und optionale Netzvorgaben."""
 
     def __init__(self, on_save: Callable[[], None]) -> None:
         self.group = Adw.PreferencesGroup()
@@ -23,6 +31,9 @@ class ProfileSection:
         self.username_entry = Adw.EntryRow(title="Benutzername")
         self.psk_entry = Adw.PasswordEntryRow(title="PSK")
         self.password_entry = Adw.PasswordEntryRow(title="Passwort")
+        self.dns_servers_entry = Adw.EntryRow(title="VPN-DNS (IPv4, optional)")
+        self.dns_domains_entry = Adw.EntryRow(title="Suchdomänen (Split-DNS, optional)")
+        self.remote_subnets_entry = Adw.EntryRow(title="Zielnetze (Split-Tunnel CIDR, optional)")
         self.gateway_entry.connect("changed", lambda _: self.update_subtitle())
         self.username_entry.connect("changed", lambda _: self.update_subtitle())
 
@@ -39,6 +50,9 @@ class ProfileSection:
             self.username_entry,
             self.psk_entry,
             self.password_entry,
+            self.dns_servers_entry,
+            self.dns_domains_entry,
+            self.remote_subnets_entry,
             save_row,
         ):
             self.expander.add_row(row)
@@ -50,6 +64,9 @@ class ProfileSection:
         self.username_entry.set_text(credentials.username)
         self.psk_entry.set_text(credentials.psk)
         self.password_entry.set_text(credentials.password)
+        self.dns_servers_entry.set_text(", ".join(credentials.dns_servers))
+        self.dns_domains_entry.set_text(", ".join(credentials.dns_domains))
+        self.remote_subnets_entry.set_text(", ".join(credentials.remote_subnets))
         self.update_subtitle()
 
     def get_credentials(self) -> Credentials:
@@ -58,6 +75,9 @@ class ProfileSection:
             username=self.username_entry.get_text(),
             psk=self.psk_entry.get_text(),
             password=self.password_entry.get_text(),
+            dns_servers=_raw_csv_items(self.dns_servers_entry.get_text()),
+            dns_domains=_raw_csv_items(self.dns_domains_entry.get_text()),
+            remote_subnets=_raw_csv_items(self.remote_subnets_entry.get_text()),
         )
 
     def set_editable(self, editable: bool, can_save: bool) -> None:
@@ -67,6 +87,9 @@ class ProfileSection:
             self.username_entry,
             self.psk_entry,
             self.password_entry,
+            self.dns_servers_entry,
+            self.dns_domains_entry,
+            self.remote_subnets_entry,
         ):
             entry.set_sensitive(editable)
 

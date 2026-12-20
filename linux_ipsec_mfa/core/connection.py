@@ -22,6 +22,9 @@ class Credentials:
     username: str
     psk: str = field(repr=False)
     password: str = field(repr=False)
+    dns_servers: tuple[str, ...] = ()
+    dns_domains: tuple[str, ...] = ()
+    remote_subnets: tuple[str, ...] = ()
 
 
 @runtime_checkable

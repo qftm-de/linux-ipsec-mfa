@@ -126,6 +126,18 @@ class MainWindow(Adw.ApplicationWindow):
         return self._profile.password_entry
 
     @property
+    def dns_servers_entry(self) -> Adw.EntryRow:
+        return self._profile.dns_servers_entry
+
+    @property
+    def dns_domains_entry(self) -> Adw.EntryRow:
+        return self._profile.dns_domains_entry
+
+    @property
+    def remote_subnets_entry(self) -> Adw.EntryRow:
+        return self._profile.remote_subnets_entry
+
+    @property
     def save_button(self) -> Gtk.Button:
         return self._profile.save_button
 
@@ -150,7 +162,7 @@ class MainWindow(Adw.ApplicationWindow):
 
     def apply_ui_state(self, ui: UiState) -> None:
         self.simulation_banner.set_title(ui.simulation_notice)
-        self.simulation_banner.set_revealed(True)
+        self.simulation_banner.set_revealed(bool(ui.simulation_notice))
         self.status_label.set_label(ui.status_text)
         self.detail_label.set_label(ui.detail_text)
         for css_class in _TONE_CLASSES:

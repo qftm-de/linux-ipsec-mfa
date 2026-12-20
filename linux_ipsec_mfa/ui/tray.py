@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from typing import Protocol, runtime_checkable
 
 from linux_ipsec_mfa.core.connection import State
-from linux_ipsec_mfa.ui.state import SIMULATION_NOTICE, UiState
+from linux_ipsec_mfa.ui.state import UiState
 
 MENU_STATUS_ID = 1
 MENU_SIMULATION_ID = 2
@@ -67,9 +67,11 @@ class TrayBackend(Protocol):
 
 def build_tray_snapshot(ui: UiState) -> TraySnapshot:
     status = "NeedsAttention" if ui.state in _ATTENTION_STATES else "Active"
+    header = [TrayMenuItem(MENU_STATUS_ID, f"Status: {ui.status_text}", False)]
+    if ui.simulation_notice:
+        header.append(TrayMenuItem(MENU_SIMULATION_ID, ui.simulation_notice, False))
     items = (
-        TrayMenuItem(MENU_STATUS_ID, f"Status: {ui.status_text}", False),
-        TrayMenuItem(MENU_SIMULATION_ID, ui.simulation_notice, False),
+        *header,
         TrayMenuItem(MENU_SEP_TOP_ID, "", False, kind="separator"),
         TrayMenuItem(MENU_CONNECT_ID, "Verbinden", ui.can_connect),
         TrayMenuItem(MENU_CANCEL_ID, "Abbrechen", ui.can_cancel),
@@ -78,12 +80,15 @@ def build_tray_snapshot(ui: UiState) -> TraySnapshot:
         TrayMenuItem(MENU_SHOW_ID, "Fenster einblenden", True),
         TrayMenuItem(MENU_QUIT_ID, "Beenden", True),
     )
+    tooltip_body = (
+        f"{ui.simulation_notice} | {ui.detail_text}" if ui.simulation_notice else ui.detail_text
+    )
     return TraySnapshot(
         icon_name=_ICONS[ui.state],
         status=status,
         title="linux-ipsec-mfa",
         tooltip_title=f"linux-ipsec-mfa: {ui.status_text}",
-        tooltip_body=f"{SIMULATION_NOTICE} | {ui.detail_text}",
+        tooltip_body=tooltip_body,
         menu_items=items,
     )
 

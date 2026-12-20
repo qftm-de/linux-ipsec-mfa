@@ -91,15 +91,17 @@ def build_ui_state(
     error_message: str | None = None,
     info_message: str | None = None,
     log_entries: tuple[str, ...] = (),
+    simulation_notice: str = SIMULATION_NOTICE,
+    detail_text: str | None = None,
 ) -> UiState:
-    status_text, detail_text, tone = _STATE_PRESENTATION[state]
+    status_text, default_detail, tone = _STATE_PRESENTATION[state]
     editable = state in _EDITABLE_STATES
     waiting = state is State.WAITING
     return UiState(
         state=state,
         status_text=status_text,
-        detail_text=detail_text,
-        simulation_notice=SIMULATION_NOTICE,
+        detail_text=detail_text if detail_text is not None else default_detail,
+        simulation_notice=simulation_notice,
         tone=tone,
         can_save=editable,
         can_edit_profile=editable,

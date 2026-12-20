@@ -5,9 +5,9 @@ from datetime import datetime
 from typing import Protocol, runtime_checkable
 
 from linux_ipsec_mfa.core.connection import Connection, Credentials, State
-from linux_ipsec_mfa.core.validation import is_valid_sms_code, validate_credentials
+from linux_ipsec_mfa.core.validation import is_valid_sms_code, normalize_credentials
 from linux_ipsec_mfa.storage.secrets import KeyringError, StorageError
-from linux_ipsec_mfa.ui.state import UiState, build_ui_state, state_label
+from linux_ipsec_mfa.ui.state import SIMULATION_NOTICE, UiState, build_ui_state, state_label
 
 MAX_LOG_ENTRIES = 50
 _SMS_FORMAT_ERROR = "Bitte genau sechs Ziffern (0–9) eingeben (führende Nullen bleiben erhalten)."
@@ -39,6 +39,7 @@ class UiController:
         on_clear_sms: Callable[[], None] | None = None,
         on_focus_sms: Callable[[], None] | None = None,
         now: Callable[[], str] | None = None,
+        simulation_notice: str = SIMULATION_NOTICE,
     ) -> None:
         self._connection = connection
         self._store = profile_store
@@ -47,6 +48,7 @@ class UiController:
         self._on_clear_sms = on_clear_sms
         self._on_focus_sms = on_focus_sms
         self._now = now or _default_timestamp
+        self._simulation_notice = simulation_notice
         self._state = connection.state
         self._sms_visible = connection.state is State.WAITING
         self._sms_submitted = False
@@ -57,11 +59,14 @@ class UiController:
 
     @property
     def ui_state(self) -> UiState:
+        detail = getattr(self._connection, "detail_text", None)
         return build_ui_state(
             self._state,
             error_message=self._error_message,
             info_message=self._info_message,
             log_entries=tuple(self._log_entries),
+            simulation_notice=self._simulation_notice,
+            detail_text=detail if isinstance(detail, str) and detail else None,
         )
 
     def attach(
@@ -130,19 +135,13 @@ class UiController:
         if not self.ui_state.can_connect:
             return False
         try:
-            gateway, username = validate_credentials(credentials)
+            normalized = normalize_credentials(credentials)
         except ValueError as error:
             self._info_message = None
             self._error_message = str(error)
             self._append_log("Verbindung nicht gestartet (ungültige Profildaten).")
             self._notify()
             return False
-        normalized = Credentials(
-            gateway=gateway,
-            username=username,
-            psk=credentials.psk,
-            password=credentials.password,
-        )
         self._error_message = None
         self._info_message = None
         self._connection.start(normalized)

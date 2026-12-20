@@ -9,11 +9,16 @@ import tempfile
 from pathlib import Path
 
 from linux_ipsec_mfa.core.connection import Credentials
-from linux_ipsec_mfa.core.validation import validate_credentials, validate_public_fields
+from linux_ipsec_mfa.core.validation import (
+    normalize_credentials,
+    validate_network_options,
+    validate_public_fields,
+)
 from linux_ipsec_mfa.storage.secrets import APP_ID, KeyringError, LibsecretStore, SecretStore
 from linux_ipsec_mfa.storage.secrets import StorageError as StorageError
 
 TEST_PROFILE_ID = "simulation"
+REAL_PROFILE_ID = "enviatel"
 PROFILE_VERSION = 1
 MAX_PROFILE_BYTES = 16_384
 _PROFILE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
@@ -85,27 +90,35 @@ class ProfileStore:
         loaded = self._read_profile_file()
         if loaded is None:
             return None
-        gateway, username, secret_id = loaded
+        gateway, username, secret_id, dns_servers, dns_domains, remote_subnets = loaded
         pair = self._secrets.get_pair(self._profile, secret_id)
         if pair is None:
             raise KeyringError(
                 "PSK oder Passwort fehlt im Systemschlüsselbund. Bitte Profil erneut speichern."
             )
         psk, password = pair
-        return Credentials(gateway=gateway, username=username, psk=psk, password=password)
+        return Credentials(
+            gateway=gateway,
+            username=username,
+            psk=psk,
+            password=password,
+            dns_servers=dns_servers,
+            dns_domains=dns_domains,
+            remote_subnets=remote_subnets,
+        )
 
     def save(self, credentials: Credentials) -> None:
         try:
-            gateway, username = validate_credentials(credentials)
+            clean = normalize_credentials(credentials)
         except ValueError as error:
             raise StorageError(str(error)) from error
 
         new_secret_id = std_secrets.token_hex(16)
-        payload = self._serialize_profile(gateway, username, new_secret_id)
+        payload = self._serialize_profile(clean, new_secret_id)
         self._prepare_config_dir()
         previous_secret_id = self._existing_secret_id()
 
-        self._secrets.set_pair(self._profile, new_secret_id, credentials.psk, credentials.password)
+        self._secrets.set_pair(self._profile, new_secret_id, clean.psk, clean.password)
         try:
             self._write_profile_file(payload)
         except Exception:
@@ -150,15 +163,18 @@ class ProfileStore:
         if st.st_uid != os.getuid() or (st.st_mode & 0o022) != 0:
             raise StorageError("Konfigurationsverzeichnis hat unsichere Schreibrechte.")
 
-    def _serialize_profile(self, gateway: str, username: str, secret_id: str) -> str:
+    def _serialize_profile(self, credentials: Credentials, secret_id: str) -> str:
         payload = (
             json.dumps(
                 {
                     "version": PROFILE_VERSION,
                     "profile": self._profile,
                     "secret_id": secret_id,
-                    "gateway": gateway,
-                    "username": username,
+                    "gateway": credentials.gateway,
+                    "username": credentials.username,
+                    "dns_servers": list(credentials.dns_servers),
+                    "dns_domains": list(credentials.dns_domains),
+                    "remote_subnets": list(credentials.remote_subnets),
                 },
                 ensure_ascii=False,
                 indent=2,
@@ -169,7 +185,9 @@ class ProfileStore:
             raise StorageError("Profildaten überschreiten die zulässige Größe.")
         return payload
 
-    def _read_profile_file(self) -> tuple[str, str, str] | None:
+    def _read_profile_file(
+        self,
+    ) -> tuple[str, str, str, tuple[str, ...], tuple[str, ...], tuple[str, ...]] | None:
         raw = _read_regular_file(self.path)
         if raw is None:
             return None
@@ -190,11 +208,23 @@ class ProfileStore:
             or not isinstance(data.get("username"), str)
         ):
             raise StorageError("Gespeichertes Profil hat ein ungültiges Format.")
+        raw_dns = data.get("dns_servers", [])
+        raw_domains = data.get("dns_domains", [])
+        raw_subnets = data.get("remote_subnets", [])
+        if (
+            not isinstance(raw_dns, list)
+            or not isinstance(raw_domains, list)
+            or not isinstance(raw_subnets, list)
+        ):
+            raise StorageError("Gespeichertes Profil hat ein ungültiges Format.")
         try:
             gateway, username = validate_public_fields(data["gateway"], data["username"])
+            dns_servers, dns_domains, remote_subnets = validate_network_options(
+                raw_dns, raw_domains, raw_subnets
+            )
         except ValueError as error:
             raise StorageError(str(error)) from error
-        return gateway, username, secret_id
+        return gateway, username, secret_id, dns_servers, dns_domains, remote_subnets
 
     def _write_profile_file(self, payload: str) -> None:
         tmp_path: Path | None = None

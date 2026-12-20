@@ -50,11 +50,11 @@ Wir setzen die Alpha in sechs kleinen, einzeln testbaren Segmenten um (je Segmen
 
 ## 0.2 – Zugang prüfen und echte VPN-Anbindung umsetzen
 
-Beim bisherigen Versuch unter Linux Mint 22 gelang die PSK-Authentifizierung des Gateways. strongSwan 5.9.13 meldete nach der EAP-MSCHAPv2-Antwort `EAP/FAIL`. Die Ursache ist offen. Eine SMS-Codeanforderung war nicht sichtbar.
+Stand 20. Dezember 2026 (Linux Mint 22, strongSwan `5.9.13-2ubuntu4.24.04.5`): Nach Korrektur des Benutzernamens und Abgleich der IKEv2-/ESP-Parameter (`AES256/SHA256`, `ECP_384` / DH-Gruppe 20, `vips = 0.0.0.0`) gelangen PSK-Authentifizierung, `EAP_IDENTITY` und `EAP_MSCHAPV2` (`EAP-MS-CHAPv2 succeeded`). Das Gateway löste eine echte SMS aus. In `IKE_AUTH` Antwort 4 sendete es ein erweitertes `EAP-Success`-Paket mit Zusatzdaten, das das unveränderte Systempaket strongSwan 5.9.13 mit `EAP Success/Failure has data` / `EAP verification failed` verwarf.
 
-- [ ] Vor dem nächsten Anmeldeversuch Gateway, Benutzername, PSK, Passwort und IKEv2-Parameter lokal mit den Angaben des Anbieters abgleichen. Geheimnisse aus Protokollen, Prozessargumenten und Testberichten heraushalten.
+- [x] Vor dem nächsten Anmeldeversuch Gateway, Benutzername, PSK, Passwort und IKEv2-Parameter lokal mit den Angaben des Anbieters abgleichen. Geheimnisse aus Protokollen, Prozessargumenten und Testberichten heraushalten.
 - [ ] Unter Ubuntu 24.04 einen einzelnen Anmeldeversuch mit strongSwan manuell starten. Prüfen, ob der Dienst die Codeanforderung erkennt und den Code in derselben Sitzung übergeben kann. Keine automatischen Wiederholungen auslösen.
-- [ ] Bei ausbleibender Codeanforderung Systemversion, Paketversion und letzten bestätigten Anmeldeschritt festhalten. Die Unterstützung des konkreten MFA-Dialogs klären, bevor die echte Verbindung in der Oberfläche aktiviert wird.
+- [x] Bei ausbleibender Codeanforderung Systemversion, Paketversion und letzten bestätigten Anmeldeschritt festhalten. Die Unterstützung des konkreten MFA-Dialogs klären, bevor die echte Verbindung in der Oberfläche aktiviert wird.
 - [ ] Den technischen Nachweis mit SMS-Anmeldung, installierter `CHILD_SA` und Zugriff auf einen freigegebenen Testdienst erbringen.
 - [ ] Den nachgewiesenen Ablauf über die gemeinsame Schnittstelle in die Oberfläche integrieren. Die Oberfläche mit Benutzerrechten ausführen und dem VPN-Dienst die Netzwerkkonfiguration überlassen.
 - [ ] **Verbunden** erst bei installierter `CHILD_SA` anzeigen. Zielnetze und DNS prüfen. Bei Abbruch oder Trennen nur die zu diesem Profil gehörenden Sitzungen, Routen und DNS-Einstellungen entfernen.

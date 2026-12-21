@@ -1,6 +1,6 @@
-# Installation, Betrieb und Deinstallation (Version 0.2.0)
+# Installation, Betrieb und Deinstallation (Version 0.3.0)
 
-Version `0.2.0` stellt die installierbare Desktop-Anwendung für Ubuntu 24.04 und Linux Mint 22 (amd64) mit GTK 4, libadwaita, Systemschlüsselbund (`libsecret`) und getrenntem XFRM-VPN-Hilfsdienst (`linux-ipsec-mfa-helper.service`) bereit. Der reale Desktop-Betrieb ist am eigenen Zugang unter **Linux Mint 22** bestätigt; die Abnahme unter **Ubuntu 24.04** steht aus.
+Version `0.3.0` stellt die installierbare Desktop-Anwendung für Ubuntu 24.04 und Linux Mint 22 (amd64) mit GTK 4, libadwaita, Systemschlüsselbund (`libsecret`) und getrenntem XFRM-VPN-Hilfsdienst (`linux-ipsec-mfa-helper.service`) bereit. Der reale Dauerbetrieb (15 Stunden inklusive Schlüsselerneuerung und automatischem Abbau bei Zwangstrennung) ist am eigenen Zugang unter **Linux Mint 22** bestätigt; Ubuntu 24.04 teilt dieselbe Paketbasis, der separate Praxistest steht noch aus.
 
 ## 1. Lokal aus den Quellen bauen
 
@@ -11,18 +11,18 @@ Voraussetzungen auf Ubuntu Noble / Linux Mint 22 (amd64): `gcc`, `make`, `dpkg-d
 python3 scripts/build_deb.py
 ```
 
-Die gebaute Datei liegt unter `dist/linux-ipsec-mfa_0.2.0_amd64.deb`. Für eine GPLv2-konforme Weitergabe des Binärpakets zusätzlich das korrespondierende Quellpaket (eigener Code, Patch, Build-Skripte und SHA256-geprüfte Ubuntu-strongSwan-Quellen) erzeugen:
+Die gebaute Datei liegt unter `dist/linux-ipsec-mfa_0.3.0_amd64.deb`. Für eine GPLv2-konforme Weitergabe des Binärpakets zusätzlich das korrespondierende Quellpaket (eigener Code, Patch, Build-Skripte und SHA256-geprüfte Ubuntu-strongSwan-Quellen) erzeugen:
 
 ```bash
 python3 scripts/build_source_bundle.py
 ```
 
-Ergebnis: `dist/linux-ipsec-mfa_0.2.0_source.tar.gz`.
+Ergebnis: `dist/linux-ipsec-mfa_0.3.0_source.tar.gz`.
 
 ## 2. Installieren
 
 ```bash
-sudo apt install ./dist/linux-ipsec-mfa_0.2.0_amd64.deb
+sudo apt install ./dist/linux-ipsec-mfa_0.3.0_amd64.deb
 ```
 
 APT installiert fehlende Laufzeitabhängigkeiten automatisch (`python3-gi`, `gir1.2-gtk-4.0`, `gir1.2-adw-1`, `gir1.2-secret-1`, `iproute2`, `systemd-resolved`, `polkitd`, `libssl3t64`). Danach prüfen, dass der eigene Hilfsdienst aktiv ist:

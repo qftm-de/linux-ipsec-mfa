@@ -188,14 +188,7 @@ class UiController:
         self._error_message = None
         self._info_message = None
         if new_state is not previous_state:
-            if new_state in _TERMINAL_FAILURE_STATES:
-                detail = getattr(self._connection, "detail_text", None)
-                suffix = f": {detail}" if isinstance(detail, str) and detail else ""
-                self._append_log(
-                    f"{state_label(new_state)} (Schritt: {state_label(previous_state)}){suffix}"
-                )
-            else:
-                self._append_log(state_label(new_state))
+            self._append_log(self._format_state_log(previous_state, new_state))
         if new_state is State.WAITING:
             self._sms_visible = True
             self._sms_submitted = False
@@ -211,6 +204,15 @@ class UiController:
             and self._on_focus_sms is not None
         ):
             self._on_focus_sms()
+
+    def _format_state_log(self, previous_state: State, new_state: State) -> str:
+        if new_state not in _TERMINAL_FAILURE_STATES:
+            return state_label(new_state)
+        detail = getattr(self._connection, "detail_text", None)
+        suffix = f": {detail}" if isinstance(detail, str) and detail else ""
+        if previous_state is State.CONNECTED:
+            return f"Verbindung unterbrochen{suffix}"
+        return f"{state_label(new_state)} (Schritt: {state_label(previous_state)}){suffix}"
 
     def _append_log(self, message: str) -> None:
         self._log_entries.append(f"{self._now()} {message}")

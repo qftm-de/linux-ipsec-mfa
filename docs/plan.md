@@ -59,7 +59,7 @@ Stand 20. Dezember 2026 (Linux Mint 22, strongSwan `5.9.13-2ubuntu4.24.04.5`): N
 - [x] [Einwahl unter Linux Mint 22 am 20. Dezember 2026](einwahltest-2026-12-20.md). Am eigenen Gateway den SMS-Code im selben Versuch übergeben, `CHILD_SA` im isolierten Netzwerkraum installieren und den Tunnel nach 60 Sekunden sauber trennen.
 - [x] Den Zugriff auf einen ausdrücklich freigegebenen Testdienst durch den Tunnel prüfen (20. Dezember 2026, 09:11 Uhr MEZ, Linux Mint 22: DNS-Antwort des lokal eingegebenen internen DNS-Servers über per `IP_XFRM_POLICY` gebundene `CHILD_SA` im isolierten Netzwerkraum empfangen; Gateway vergab `0.0.0.0/0` Full-Tunnel und einen abweichenden IKEv2-DNS).
 - [x] Den nachgewiesenen Ablauf über die gemeinsame Schnittstelle in die Oberfläche integrieren. Die Oberfläche mit Benutzerrechten ausführen und dem VPN-Dienst (`linux-ipsec-mfa-helper.service`) die Netzwerkkonfiguration überlassen (`0.2.0`-DEB-Paket mit nativem XFRM-Worker, `ip -batch -` und `systemd-resolved`-D-Bus).
-- [x] **Verbunden** erst bei installierter `CHILD_SA` anzeigen und am eigenen Zugang unter Linux Mint 22 im echten Desktop-Betrieb aus dem installierten `0.2.0`-Paket heraus bestätigen (inklusive Wiederverwendung bestehender Gateway-Routen und optionalem VPN-DNS).
+- [x] **Verbunden** erst bei installierter `CHILD_SA` anzeigen und am eigenen Zugang unter Linux Mint 22 im echten Desktop-Betrieb bestätigen (20./21. Dezember 2026: 15 Stunden Dauerlauf über mehrere `CHILD_SA`- und ein volles 8-Stunden-`IKE_SA`-Rekeying, DPD-Erkennung und rückstandsfreier Abbau nach ISP-Zwangstrennung).
 - [ ] Nachkontrolle von sauberem Trennen, Deinstallation und vollständiger Abnahme unter Ubuntu 24.04 dokumentieren.
 
 **Abnahme für 0.2** ist eine über die installierte Anwendung gestartete, per SMS bestätigte und sauber getrennte Verbindung unter Linux Mint 22 (bestätigt) und Ubuntu 24.04 (offen).
@@ -87,6 +87,6 @@ Da der native Worker (`linux-ipsec-mfa-worker`) `libstrongswan` und `libcharon` 
 - [ ] Produktive Patch-/Header-Dateien (`strongswan.patch`, `sms_peer.h`, `sms_prompt.h`) aus `lab/` sauber in `native/` übernehmen, damit der Produktiv-Build nicht mehr von `lab/` abhängt.
 - [ ] GitHub Actions (`.github/workflows/ci.yml`) um statische Typprüfung (`mypy`) und einen automatischen Worker-Build (`./scripts/build_worker.sh`) erweitern.
 - [ ] Gemischte ASCII-Umlaute (`ae/oe/ue`) in älteren Dateien (`scripts/check_size.py`, `pyproject.toml`) bei Gelegenheit vereinheitlichen.
-- [ ] Bereits gemergten Branch `github-basis` auf GitHub löschen, sodass nur `main` verbleibt.
+- [x] Bereits gemergten Branch `github-basis` auf GitHub löschen, sodass nur `main` verbleibt.
 - [ ] Optional: Einheitliche `SPDX-FileCopyrightText`-Zeilen und `AUTHORS` ergänzen sowie Git-Tags ab `v1.0.0` signieren (SSH oder GPG).
 - [ ] Nach `1.0` (Roadmap-Issues): `arm64`-DEB und Debian 13 (Issue `#2`), sowie bei konkreter Nachfrage Android-Machbarkeit über strongSwan-Android prüfen (Issue `#3`).

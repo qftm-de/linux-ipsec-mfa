@@ -3,6 +3,15 @@
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen folgen
 PEP 440.
 
+## 0.3.0 - 2026-12-21
+
+Erstes reguläres Release nach erfolgreichem 15-Stunden-Dauerlauf unter Linux Mint 22 (einschließlich mehrerer `CHILD_SA`- und `IKE_SA`-Schlüsselerneuerungen sowie automatischem, rückstandsfreiem Abbau bei ISP-Zwangstrennung). Ubuntu 24.04 teilt dieselbe Paketbasis; der separate Praxistest steht noch aus.
+
+### Verbessert
+
+- Bei einer unerwarteten Unterbrechung einer bereits aktiven Verbindung meldet das Aktivitätsprotokoll jetzt klar `Verbindung unterbrochen: <Ursache>` statt `Anmeldung abgelehnt (Schritt: Verbunden)`.
+- [README.md](README.md), [Installationsanleitung](docs/installation.md) und [Umsetzungsplan](docs/plan.md) auf Version `0.3.0` und den bestätigten Langzeitbetrieb aktualisiert.
+
 ## 0.2.1 - 2026-12-20
 
 ### Korrigiert

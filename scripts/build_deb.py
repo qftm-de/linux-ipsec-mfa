@@ -11,7 +11,7 @@ import tempfile
 from pathlib import Path
 
 PACKAGE_NAME = "linux-ipsec-mfa"
-PACKAGE_VERSION = "0.2.1"
+PACKAGE_VERSION = "0.3.0"
 ARCHITECTURE = "amd64"
 DEB_FILENAME = f"{PACKAGE_NAME}_{PACKAGE_VERSION}_{ARCHITECTURE}.deb"
 APP_ID = "de.linux_ipsec_mfa.Client"

@@ -481,6 +481,44 @@ def test_minilog_deduplicates_unchanged_states_and_logs_failure_detail(tmp_path:
     )
 
 
+def test_minilog_labels_unexpected_disconnect_from_connected_clearly(tmp_path: Path) -> None:
+    class _DropConnection:
+        def __init__(self) -> None:
+            self.state = State.IDLE
+            self.on_change: Callable[[State], None] | None = None
+            self.detail_text = ""
+
+        def start(self, credentials: Credentials | None = None) -> None:
+            for st, msg in (
+                (State.CONNECTED, "Verbunden (0.0.0.0/0; VPN-DNS aktiv)."),
+                (State.REJECTED, "Verbindung wurde getrennt (Zeitüberschreitung)."),
+            ):
+                self.state = st
+                self.detail_text = msg
+                if self.on_change is not None:
+                    self.on_change(st)
+
+        def submit_code(self, code: str) -> bool:
+            return False
+
+        def cancel(self) -> None:
+            pass
+
+        def disconnect(self) -> None:
+            pass
+
+    controller = UiController(
+        connection=_DropConnection(),
+        profile_store=ProfileStore(config_dir=tmp_path, secret_store=_FakeSecretStore()),
+        now=lambda: "03:15:30",
+    )
+    assert controller.connect(TEST_CREDENTIALS)
+    assert controller.ui_state.log_entries == (
+        "03:15:30 Verbunden",
+        "03:15:30 Verbindung unterbrochen: Verbindung wurde getrennt (Zeitüberschreitung).",
+    )
+
+
 def test_minilog_uses_fixed_messages_on_storage_errors() -> None:
     class _LeakyRepo:
         def load(self) -> Credentials | None:

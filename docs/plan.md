@@ -68,9 +68,9 @@ Stand 20. Dezember 2026 (Linux Mint 22, strongSwan `5.9.13-2ubuntu4.24.04.5`): N
 
 - [x] Farben des ersten Zielanbieters durch eine eigene Gestaltung in Schwarz, Weiß und Orange ersetzen. Orange steht nur für den fehlenden SMS-Code. Kein Firmenlogo in der App, der Absender steht im Über-Fenster.
 - [x] Nur mögliche Aktionen zeigen, Fehler eigenständig darstellen, Kontraste für Hell und Dunkel per `pytest` prüfen.
-- [ ] Neue Oberfläche mit einer echten Einwahl unter Linux Mint 22 prüfen.
+- [x] Neue Oberfläche mit einer echten Einwahl unter Linux Mint 22 prüfen (30. Dezember 2026).
 - [x] Version auf `0.4.0` setzen und Screenshot in der README erneuern.
-- [ ] DEB und Quellpaket veröffentlichen.
+- [x] DEB und Quellpaket veröffentlichen.
 
 ## 1.0 – Abnahme und Veröffentlichung
 

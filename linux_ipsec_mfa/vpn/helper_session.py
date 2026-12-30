@@ -42,14 +42,14 @@ def send_json(conn: socket.socket, payload: dict[str, object]) -> None:
 
 
 def _format_connected_text(summary: ActiveNetworkSummary) -> str:
-    routes = ", ".join(summary.display_routes)
-    if summary.dns_servers:
-        dns_note = "VPN-DNS aktiv"
-        if summary.dns_domains:
-            dns_note += f" (Split-DNS: {', '.join(summary.dns_domains)})"
+    if summary.full_tunnel:
+        routes = "Internetverkehr über IPv4 läuft durch den Tunnel, IPv6 nicht."
     else:
-        dns_note = "kein VPN-DNS"
-    return f"Verbunden ({routes}; {dns_note})."
+        routes = f"Durch den Tunnel erreichbar: {', '.join(summary.display_routes)}."
+    if not summary.dns_servers:
+        return f"{routes} VPN-DNS ist nicht aktiv."
+    scope = f"für {', '.join(summary.dns_domains)} " if summary.dns_domains else ""
+    return f"{routes} VPN-DNS ist {scope}aktiv."
 
 
 class HelperSession:

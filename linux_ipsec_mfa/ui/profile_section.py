@@ -39,7 +39,7 @@ class ProfileSection:
 
         save_row = Adw.ActionRow(title="Änderungen lokal und im Schlüsselbund sichern")
         self.save_button = Gtk.Button(label="Speichern")
-        self.save_button.add_css_class("pill")
+        self.save_button.add_css_class("block")
         self.save_button.add_css_class("suggested-action")
         self.save_button.set_valign(Gtk.Align.CENTER)
         self.save_button.connect("clicked", lambda _: on_save())

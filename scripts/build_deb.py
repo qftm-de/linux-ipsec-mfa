@@ -11,7 +11,7 @@ import tempfile
 from pathlib import Path
 
 PACKAGE_NAME = "linux-ipsec-mfa"
-PACKAGE_VERSION = "0.3.0"
+PACKAGE_VERSION = "0.4.0"
 ARCHITECTURE = "amd64"
 DEB_FILENAME = f"{PACKAGE_NAME}_{PACKAGE_VERSION}_{ARCHITECTURE}.deb"
 APP_ID = "de.linux_ipsec_mfa.Client"
@@ -93,6 +93,8 @@ def _copy_python_package(repo_root: Path, stage_root: Path) -> None:
         if "__pycache__" in source.parts:
             continue
         _copy_file(source, pkg_dst / source.relative_to(pkg_src), mode=0o644)
+    for name in ("ArchivoExpanded-ExtraBold.ttf", "OFL.txt"):
+        _copy_file(pkg_src / "ui" / "fonts" / name, pkg_dst / "ui" / "fonts" / name, mode=0o644)
 
 
 def _stage_payload(repo_root: Path, stage_root: Path, worker_path: Path) -> None:

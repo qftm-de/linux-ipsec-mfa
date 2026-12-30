@@ -136,6 +136,8 @@ def test_build_deb_enforces_clean_modes_even_under_strict_umask(tmp_path: Path) 
         "./usr/share/doc/linux-ipsec-mfa/copyright",
         "./usr/share/doc/linux-ipsec-mfa/LICENSE",
         "./usr/lib/linux-ipsec-mfa/linux_ipsec_mfa/vpn/helper.py",
+        "./usr/lib/linux-ipsec-mfa/linux_ipsec_mfa/ui/fonts/ArchivoExpanded-ExtraBold.ttf",
+        "./usr/lib/linux-ipsec-mfa/linux_ipsec_mfa/ui/fonts/OFL.txt",
     ):
         assert expected in lines
     assert "__pycache__" not in contents

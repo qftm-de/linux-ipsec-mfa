@@ -3,6 +3,21 @@
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen folgen
 PEP 440.
 
+## 0.4.0 - unveröffentlicht
+
+### Geändert
+
+- Neue Oberfläche in Schwarz, Weiß und Orange für helles und dunkles Design. Die Statusfläche füllt das Fenster, Orange erscheint nur bei der Eingabe des SMS-Codes. Die bisherige Palette entfällt.
+- Die Statusfläche zeigt nur noch die gerade möglichen Aktionen. Beginnen steht links, Beenden rechts, damit ein Doppelklick nie den Folgeknopf trifft.
+- Abgelehnte und abgelaufene Anmeldungen tragen einen roten Balken, Fehlermeldungen stehen in einem eigenen Feld.
+- Die Verbindungsanzeige beschreibt Tunnel und VPN-DNS in ganzen Sätzen.
+- Neues App-Symbol.
+
+### Hinzugefügt
+
+- Über-Fenster mit Version, Absender, Quellcode und Lizenz.
+- Schriftschnitt Archivo Expanded ExtraBold (SIL OFL 1.1) für die Statuszeile, nur innerhalb der App geladen.
+
 ## 0.3.0 - 2026-12-21
 
 Erstes reguläres Release nach erfolgreichem 15-Stunden-Dauerlauf unter Linux Mint 22 (einschließlich mehrerer `CHILD_SA`- und `IKE_SA`-Schlüsselerneuerungen sowie automatischem, rückstandsfreiem Abbau bei ISP-Zwangstrennung). Ubuntu 24.04 teilt dieselbe Paketbasis; der separate Praxistest steht noch aus.

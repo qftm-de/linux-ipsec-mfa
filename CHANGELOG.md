@@ -3,7 +3,9 @@
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen folgen
 PEP 440.
 
-## 0.4.0 - unveröffentlicht
+## 0.4.0 - 2026-12-30
+
+Neue Oberfläche, am 30. Dezember 2026 mit einer echten Einwahl unter Linux Mint 22 bestätigt. Einwahl, Tunnel und DNS arbeiten wie in 0.3.0. Der Praxistest unter Ubuntu 24.04 steht weiter aus.
 
 ### Geändert
 

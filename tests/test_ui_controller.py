@@ -87,7 +87,7 @@ def _make_harness(
         (State.VERIFYING, StatusTone.BUSY, False, False, True, False, False),
         (State.CONNECTED, StatusTone.SUCCESS, False, False, False, True, False),
         (State.REJECTED, StatusTone.ERROR, True, True, False, False, False),
-        (State.EXPIRED, StatusTone.WARNING, True, True, False, False, False),
+        (State.EXPIRED, StatusTone.ERROR, True, True, False, False, False),
         (State.CANCELLED, StatusTone.NEUTRAL, True, True, False, False, False),
     ],
 )
@@ -212,7 +212,7 @@ def test_timeout_during_waiting_clears_sms_and_shows_warning(tmp_path: Path) -> 
 
     clock.deliver()
     assert controller.ui_state.state is State.EXPIRED
-    assert controller.ui_state.tone is StatusTone.WARNING
+    assert controller.ui_state.tone is StatusTone.ERROR
     assert not controller.ui_state.show_sms_prompt
     assert controller.ui_state.can_connect
     assert any(name == "clear_sms" for name, _ in events)

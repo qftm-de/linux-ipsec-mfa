@@ -68,7 +68,7 @@ _STATE_PRESENTATION: dict[State, tuple[str, str, StatusTone]] = {
     State.EXPIRED: (
         "Zeitüberschreitung",
         "Der Anmeldeversuch ist abgelaufen. Bitte erneut verbinden.",
-        StatusTone.WARNING,
+        StatusTone.ERROR,
     ),
     State.CANCELLED: (
         "Abgebrochen",

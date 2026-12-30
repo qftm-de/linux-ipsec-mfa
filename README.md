@@ -2,10 +2,10 @@
 
 **Unabhängiger Open-Source-Client für die IPsec-IKEv2-Einwahl mit SMS-Code unter Ubuntu 24.04 und Linux Mint 22.** Erstes Zielprofil ist der IPsec-Einwahlzugang von envia TEL. Wer bereits einen eigenen Zugang hat, meldet sich mit Gateway, PSK, Benutzername und Passwort an und bestätigt den sechsstelligen SMS-Code im selben Verbindungsversuch.
 
-**Aktueller Stand (Version `0.3.0`, 21. Dezember 2026):** Die Desktop-Verbindung mit SMS-Bestätigung, eigener XFRM-Schnittstelle (`xfrm-lipmfa0`), optionalem VPN-DNS/Split-DNS/Split-Tunnel und getrenntem `systemd`-Hilfsdienst ist unter **Linux Mint 22** im 15-Stunden-Dauerbetrieb bestätigt (einschließlich mehrerer `CHILD_SA`- und `IKE_SA`-Schlüsselerneuerungen sowie automatischem, rückstandsfreiem Abbau bei Zwangstrennung). **Ubuntu 24.04** teilt dieselbe Paketbasis; der separate Praxistest steht noch aus. Der Offline-Simulationsmodus bleibt über `linux-ipsec-mfa --simulation` verfügbar.
+**Aktueller Stand (Version `0.4.0`):** Neue Oberfläche; Einwahl, Tunnel und DNS arbeiten wie in `0.3.0`. Die echte Einwahl mit der neuen Oberfläche steht noch aus. Die Desktop-Verbindung mit SMS-Bestätigung, eigener XFRM-Schnittstelle (`xfrm-lipmfa0`), optionalem VPN-DNS/Split-DNS/Split-Tunnel und getrenntem `systemd`-Hilfsdienst ist mit `0.3.0` unter **Linux Mint 22** im 15-Stunden-Dauerbetrieb bestätigt (einschließlich mehrerer `CHILD_SA`- und `IKE_SA`-Schlüsselerneuerungen sowie automatischem, rückstandsfreiem Abbau bei Zwangstrennung). **Ubuntu 24.04** teilt dieselbe Paketbasis; der separate Praxistest steht noch aus. Der Offline-Simulationsmodus bleibt über `linux-ipsec-mfa --simulation` verfügbar.
 
 <p align="center">
-  <img src="docs/assets/screenshot-connected.png" alt="linux-ipsec-mfa 0.2.0 im verbundenen Zustand mit Platzhalterprofil vpn.example.org" width="480">
+  <img src="docs/assets/screenshot-connected.png" alt="linux-ipsec-mfa 0.4.0 im verbundenen Zustand mit Platzhalterprofil vpn.example.org" width="480">
 </p>
 
 ## Warum ein eigener Client?
@@ -22,7 +22,7 @@ Der [kostenlose FortiClient VPN 7.4.3 für Linux](https://docs.fortinet.com/docu
 
 ## Installation und Dokumentation
 
-- [Installation, Beispielprofil und Deinstallation (0.3.0)](docs/installation.md)
+- [Installation, Beispielprofil und Deinstallation (0.4.0)](docs/installation.md)
 - [Testbericht vom 20. Dezember 2026](docs/einwahltest-2026-12-20.md) und [isolierter Einwahltest](docs/einwahltest.md)
 - [Spezifikation](docs/spezifikation.md), [Umsetzungsplan](docs/plan.md) und [Prüfliste zur Veröffentlichung](docs/pruefung.md)
 
@@ -30,9 +30,9 @@ Bitte keine echten Gateway-Adressen, internen Netze, Zugangsdaten, Profil-Export
 
 ## Unabhängigkeit und Lizenz
 
-`linux-ipsec-mfa` ist ein unabhängiges Open-Source-Projekt ohne Verbindung zu envia TEL oder Fortinet. envia TEL bezeichnet das erste Zielprofil; FortiGate® und FortiClient® sind Marken von Fortinet, Inc. Das Projekt enthält keine Herstellerprogramme, Logos oder Kundenprofile.
+`linux-ipsec-mfa` ist ein unabhängiges Open-Source-Projekt von [Querfurt Marketing](https://qftm.de/) ohne Verbindung zu envia TEL oder Fortinet. envia TEL bezeichnet das erste Zielprofil; FortiGate® und FortiClient® sind Marken von Fortinet, Inc. Das Projekt enthält keine Herstellerprogramme, Logos oder Kundenprofile.
 
-Der eigene Quellcode, die selbst verfasste Dokumentation und die eigenen Beispiele stehen unter der GNU General Public License, Version 2 oder jeder späteren Version nach Wahl der Nutzer (`GPL-2.0-or-later`). Der Lizenztext steht in der Datei [LICENSE](LICENSE). Für statisch im Worker eingebundene Bibliotheken aus Ubuntu-strongSwan gelten deren jeweilige Lizenzhinweise in [packaging/copyright](packaging/copyright); bei Weitergabe eines Binär-DEB steht das korrespondierende Quellpaket (`scripts/build_source_bundle.py`) am selben Ort bereit.
+Der eigene Quellcode, die selbst verfasste Dokumentation und die eigenen Beispiele stehen unter der GNU General Public License, Version 2 oder jeder späteren Version nach Wahl der Nutzer (`GPL-2.0-or-later`). Der Lizenztext steht in der Datei [LICENSE](LICENSE). Für statisch im Worker eingebundene Bibliotheken aus Ubuntu-strongSwan gelten deren jeweilige Lizenzhinweise in [packaging/copyright](packaging/copyright); bei Weitergabe eines Binär-DEB steht das korrespondierende Quellpaket (`scripts/build_source_bundle.py`) am selben Ort bereit. Die Schrift Archivo in `linux_ipsec_mfa/ui/fonts/` steht unter der [SIL Open Font License 1.1](linux_ipsec_mfa/ui/fonts/OFL.txt).
 
 ## Unterstützung
 

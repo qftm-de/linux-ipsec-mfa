@@ -12,7 +12,8 @@ import pytest
 
 from linux_ipsec_mfa.vpn.helper import HelperServer
 from linux_ipsec_mfa.vpn.helper_auth import authorize_peer, read_process_start_time
-from linux_ipsec_mfa.vpn.netconfig import XfrmNetworkManager
+from linux_ipsec_mfa.vpn.helper_session import _format_connected_text
+from linux_ipsec_mfa.vpn.netconfig import ActiveNetworkSummary, XfrmNetworkManager
 from linux_ipsec_mfa.vpn.protocol import (
     TunnelLease,
     compute_active_routes,
@@ -429,3 +430,32 @@ def test_helper_preserves_last_worker_alert_on_disconnect_after_connected(tmp_pa
     finally:
         server.stop()
         thread.join(timeout=5)
+
+
+@pytest.mark.parametrize(
+    ("routes", "servers", "domains", "expected"),
+    [
+        (
+            ("192.0.2.0/24", "198.51.100.0/24"),
+            ("192.0.2.53",),
+            (),
+            "Durch den Tunnel erreichbar: 192.0.2.0/24, 198.51.100.0/24. VPN-DNS ist aktiv.",
+        ),
+        (
+            (),
+            (),
+            (),
+            "Internetverkehr über IPv4 läuft durch den Tunnel, IPv6 nicht. "
+            "VPN-DNS ist nicht aktiv.",
+        ),
+    ],
+)
+def test_connected_text_names_reachable_networks(routes, servers, domains, expected):
+    summary = ActiveNetworkSummary(
+        routes=routes,
+        display_routes=routes,
+        dns_servers=servers,
+        dns_domains=domains,
+        full_tunnel=not routes,
+    )
+    assert _format_connected_text(summary) == expected

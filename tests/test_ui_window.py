@@ -6,8 +6,7 @@ import pytest
 
 from linux_ipsec_mfa.storage.profile import ProfileStore
 from linux_ipsec_mfa.storage.secrets import KeyringError
-from linux_ipsec_mfa.ui.state import SIMULATION_NOTICE, StatusTone
-from linux_ipsec_mfa.ui.style import build_css
+from linux_ipsec_mfa.ui.state import SIMULATION_NOTICE
 from linux_ipsec_mfa.vpn.simulation import TEST_CODE, TEST_CREDENTIALS, Simulation
 
 
@@ -91,19 +90,71 @@ def _create_window(tmp_path: Path):
     return window, controller, clock, secrets, store
 
 
-def test_css_defines_every_status_tone() -> None:
-    css = build_css()
-    for tone in StatusTone:
-        assert f".status-{tone.value}" in css
+_ACTIONS = ("connect_button", "submit_sms_button", "cancel_button", "disconnect_button")
 
 
-def test_css_uses_primary_secondary_and_accent_palette_without_brand_name() -> None:
-    css = build_css().lower()
-    assert "@define-color accent_bg_color #20365d;" in css
-    assert "@define-color accent_fg_color #ffffff;" in css
-    for color in ("#354c73", "#78d0ff", "#bce7ff", "#e6f7ff", "#ffa187", "#a8101e"):
-        assert color in css
-    assert "envia" not in css
+def _visible_actions(window) -> set[str]:
+    return {name for name in _ACTIONS if getattr(window, name).get_visible()}
+
+
+def test_window_shows_only_actions_that_apply(tmp_path: Path) -> None:
+    _, _, glib = _require_gtk()
+    window, _, clock, _, _ = _create_window(tmp_path)
+    try:
+        assert _visible_actions(window) == {"connect_button"}
+        window.connect_button.emit("clicked")
+        assert _visible_actions(window) == {"cancel_button"}
+        assert window.busy_spinner.get_visible()
+        clock.deliver()
+        assert _visible_actions(window) == {"submit_sms_button", "cancel_button"}
+        assert not window.busy_spinner.get_visible()
+        window.sms_entry.set_text(TEST_CODE)
+        window.submit_sms_button.emit("clicked")
+        assert _visible_actions(window) == {"cancel_button"}
+        clock.deliver()
+        assert _visible_actions(window) == {"disconnect_button"}
+    finally:
+        window.close()
+        _pump_events(glib)
+
+
+def test_starting_and_ending_actions_never_share_a_position(tmp_path: Path) -> None:
+    """Ein Doppelklick darf nicht den Knopf treffen, der danach an derselben Stelle erscheint."""
+    _, _, glib = _require_gtk()
+    window, _, _, _, _ = _create_window(tmp_path)
+    try:
+        start = window.connect_button.get_parent()
+        end = window.cancel_button.get_parent()
+        assert window.submit_sms_button.get_parent() is start
+        assert window.disconnect_button.get_parent() is end
+        assert start is not end
+    finally:
+        window.close()
+        _pump_events(glib)
+
+
+def test_status_font_is_loaded_for_the_app_only(tmp_path: Path) -> None:
+    _, _, glib = _require_gtk()
+    window, _, _, _, _ = _create_window(tmp_path)
+    try:
+        families = window.get_pango_context().get_font_map().list_families()
+        assert "Archivo Expanded" in {family.get_name() for family in families}
+    finally:
+        window.close()
+        _pump_events(glib)
+
+
+def test_about_dialog_names_developer_license_and_version() -> None:
+    from linux_ipsec_mfa import __version__
+
+    gtk, _, _ = _require_gtk()
+    from linux_ipsec_mfa.ui.about import build_about_dialog
+
+    dialog = build_about_dialog()
+    assert dialog.get_application_name() == "linux-ipsec-mfa"
+    assert dialog.get_developer_name() == "Querfurt Marketing"
+    assert dialog.get_version() == __version__
+    assert dialog.get_license_type() == gtk.License.GPL_2_0
 
 
 def test_window_shows_software_version(tmp_path: Path) -> None:

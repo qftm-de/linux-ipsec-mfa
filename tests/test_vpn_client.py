@@ -101,8 +101,10 @@ def test_vpn_connection_end_to_end_with_helper_server(tmp_path: Path):
         assert _pump_until(lambda: conn.state is State.WAITING)
         assert conn.submit_code("012345")
         assert _pump_until(lambda: conn.state is State.CONNECTED)
-        assert "Full-Tunnel" in conn.detail_text
-        assert "VPN-DNS aktiv" in conn.detail_text
+        assert conn.detail_text == (
+            "Internetverkehr über IPv4 läuft durch den Tunnel, IPv6 nicht. "
+            "VPN-DNS ist für intern.example aktiv."
+        )
         conn.disconnect()
         assert _pump_until(lambda: conn.state is State.IDLE)
         assert net.cleanup.call_count >= 1

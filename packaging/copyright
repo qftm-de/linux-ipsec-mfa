@@ -23,3 +23,15 @@ License: GPL-2.0-or-later with OpenSSL exception
  vom 20. Dezember 2026 für die EAP-GTC-Fortsetzung und Speicherlöschung.
  Der zugehörige Quellcode einschließlich Patch und Build-Skripten liegt im
  Projekt-Repository unter lab/, native/ und scripts/build_worker.sh.
+
+Files: usr/lib/linux-ipsec-mfa/linux_ipsec_mfa/ui/fonts/*
+Copyright: 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)
+License: OFL-1.1
+ Schriftschnitt Archivo Expanded ExtraBold, unverändert übernommen aus
+ https://github.com/Omnibus-Type/Archivo, Commit
+ 211127690e8ff106c36c935f7e5e697114cff103,
+ fonts/ttf/ArchivoExpanded-ExtraBold.ttf. SHA256:
+ 1a9be279675c44ff26093fded726f2fd98e490445e778dac5d44812aaeab2d1a.
+ Die App lädt die Schrift nur für den eigenen Prozess.
+ .
+ Der vollständige Lizenztext steht in OFL.txt im selben Verzeichnis.

@@ -7,6 +7,7 @@ import gi
 
 from linux_ipsec_mfa.core.connection import Connection, Credentials
 from linux_ipsec_mfa.storage.profile import REAL_PROFILE_ID, TEST_PROFILE_ID, ProfileStore
+from linux_ipsec_mfa.ui.about import APP_ID
 from linux_ipsec_mfa.ui.controller import ProfileRepository, UiController
 from linux_ipsec_mfa.ui.state import SIMULATION_NOTICE, UiState
 from linux_ipsec_mfa.ui.tray import TrayActions, TrayBackend, TrayController
@@ -18,8 +19,6 @@ from linux_ipsec_mfa.vpn.simulation import TEST_CREDENTIALS, Simulation
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GLib  # noqa: E402
-
-APP_ID = "de.linux_ipsec_mfa.Client"
 
 
 class GlibScheduler:
